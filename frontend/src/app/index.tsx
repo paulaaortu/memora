@@ -37,6 +37,8 @@ export default function DashboardScreen() {
   const [newItemCategory, setNewItemCategory] = useState<StoredItem['category']>('Otros');
   const [newItemZone, setNewItemZone] = useState<RoomZone>('mesita_noche_izq');
   const [newItemNotes, setNewItemNotes] = useState('');
+  const [modalError, setModalError] = useState('');
+  const [isSavingItem, setIsSavingItem] = useState(false);
 
   if (isLoading) {
     return (
@@ -63,17 +65,27 @@ export default function DashboardScreen() {
     );
   }
 
-  const handleCreateItem = () => {
+  const handleCreateItem = async () => {
     if (!newItemName.trim()) return;
-    addItem({
-      name: newItemName.trim(),
-      category: newItemCategory,
-      zone: newItemZone,
-      notes: newItemNotes.trim(),
-    });
-    setNewItemName('');
-    setNewItemNotes('');
-    setModalVisible(false);
+    setModalError('');
+    setIsSavingItem(true);
+    try {
+      await addItem({
+        name: newItemName.trim(),
+        category: newItemCategory,
+        zone: newItemZone,
+        notes: newItemNotes.trim(),
+      });
+      setNewItemName('');
+      setNewItemNotes('');
+      setModalVisible(false);
+    } catch (err: any) {
+      console.error('Error guardando objeto:', err);
+      const detail = err?.message || err?.details || 'Revisa los permisos RLS o el formato en Supabase';
+      setModalError(`No se pudo guardar en la base de datos: ${detail}`);
+    } finally {
+      setIsSavingItem(false);
+    }
   };
 
   const filteredItems =
@@ -120,7 +132,10 @@ export default function DashboardScreen() {
 
             <TouchableOpacity
               style={styles.navAddBtn}
-              onPress={() => setModalVisible(true)}
+              onPress={() => {
+                setModalError('');
+                setModalVisible(true);
+              }}
               activeOpacity={0.8}
             >
               <Text style={styles.navAddBtnText}>+ Guardar Objeto</Text>
@@ -303,7 +318,10 @@ export default function DashboardScreen() {
 
             <TouchableOpacity
               style={styles.btnAddSmall}
-              onPress={() => setModalVisible(true)}
+              onPress={() => {
+                setModalError('');
+                setModalVisible(true);
+              }}
             >
               <Text style={styles.btnAddSmallText}>+ Añadir otro objeto</Text>
             </TouchableOpacity>
@@ -318,7 +336,10 @@ export default function DashboardScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.emptyBtn}
-                onPress={() => setModalVisible(true)}
+                onPress={() => {
+                  setModalError('');
+                  setModalVisible(true);
+                }}
               >
                 <Text style={styles.emptyBtnText}>Configurar Primer Objeto</Text>
               </TouchableOpacity>
@@ -402,6 +423,12 @@ export default function DashboardScreen() {
             <Text style={styles.modalSubtitle}>
               Especifica qué objeto tienes y dónde quieres que el personal lo coloque.
             </Text>
+
+            {modalError ? (
+              <View style={styles.modalErrorBox}>
+                <Text style={styles.modalErrorText}>{modalError}</Text>
+              </View>
+            ) : null}
 
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Nombre del Objeto *</Text>
@@ -488,12 +515,14 @@ export default function DashboardScreen() {
               <TouchableOpacity
                 style={[
                   styles.modalSubmitBtn,
-                  !newItemName.trim() && { opacity: 0.5 },
+                  (!newItemName.trim() || isSavingItem) && { opacity: 0.5 },
                 ]}
-                disabled={!newItemName.trim()}
+                disabled={!newItemName.trim() || isSavingItem}
                 onPress={handleCreateItem}
               >
-                <Text style={styles.modalSubmitText}>Guardar Ubicación</Text>
+                <Text style={styles.modalSubmitText}>
+                  {isSavingItem ? 'Guardando...' : 'Guardar Ubicación'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1009,6 +1038,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.mutedText,
     marginBottom: 18,
+  },
+  modalErrorBox: {
+    backgroundColor: '#FFEBEE',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#FFCDD2',
+  },
+  modalErrorText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '600',
   },
   inputGroup: {
     marginBottom: 14,
