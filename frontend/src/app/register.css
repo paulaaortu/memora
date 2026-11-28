@@ -1,0 +1,70 @@
+/* register.css — Estilos para la pantalla de registro/redirección */
+
+.register-container {
+  flex: 1;
+  background-color: #F8F8F8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  min-height: 100vh;
+}
+
+.register-card {
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  padding: 32px;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid #E8DED8;
+}
+
+.register-brand-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #BA0071;
+  letter-spacing: 4px;
+  margin-bottom: 16px;
+}
+
+.register-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #4A2D28;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.register-description {
+  font-size: 14px;
+  color: #876D68;
+  text-align: center;
+  line-height: 20px;
+  margin-bottom: 24px;
+}
+
+.register-button-primary {
+  background-color: #BA0071;
+  padding: 14px 24px;
+  border-radius: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.register-button-primary:hover {
+  opacity: 0.9;
+}
+
+.register-button-text {
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+}

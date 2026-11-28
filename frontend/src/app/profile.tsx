@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/theme';
+import './profile.css';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -39,50 +40,62 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => router.push('/')} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>← Volver al Dashboard</Text>
+    <ScrollView contentContainerStyle={styles.container} className="profile-container">
+      <View style={styles.card} className="profile-card">
+        <View style={styles.topBar} className="profile-top-bar">
+          <TouchableOpacity onPress={() => router.push('/')} style={styles.backBtn} className="profile-back-btn">
+            <Text style={styles.backBtnText} className="profile-back-btn-text">← Volver al Dashboard</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-            <Text style={styles.logoutBtnText}>Cerrar Sesión</Text>
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn} className="profile-logout-btn">
+            <Text style={styles.logoutBtnText} className="profile-logout-btn-text">Cerrar Sesión</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.header}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitial}>
+        <View style={styles.header} className="profile-header">
+          <View style={styles.avatarCircle} className="profile-avatar-circle">
+            <Text style={styles.avatarInitial} className="profile-avatar-initial">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'H'}
             </Text>
           </View>
-          <Text style={styles.userName}>{user?.name || 'Huésped'}</Text>
-          <Text style={styles.userRoomBadge}>Habitación {user?.roomNumber || '---'}</Text>
+          <Text style={styles.userName} className="profile-user-name">{user?.name || 'Huésped'}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }} className="profile-badges-row">
+            <Text style={styles.userRoomBadge} className="profile-user-room-badge">Habitación {user?.roomNumber || '---'}</Text>
+            {user?.reservaNumero ? (
+              <Text
+                style={[styles.userRoomBadge, { backgroundColor: '#EDE7F6', color: '#5E35B1' }]}
+                className="profile-user-room-badge profile-user-room-badge--reserva"
+              >
+                Reserva: {user.reservaNumero}
+              </Text>
+            ) : null}
+          </View>
         </View>
 
         {savedSuccess && (
-          <View style={styles.successBanner}>
-            <Text style={styles.successText}>✓ Perfil actualizado con éxito</Text>
+          <View style={styles.successBanner} className="profile-success-banner">
+            <Text style={styles.successText} className="profile-success-text">✓ Perfil actualizado con éxito</Text>
           </View>
         )}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Datos Personales y Estancia</Text>
+        <View style={styles.section} className="profile-section">
+          <Text style={styles.sectionTitle} className="profile-section-title">Datos Personales y Estancia</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Nombre completo</Text>
+          <View style={styles.inputGroup} className="profile-input-group">
+            <Text style={styles.label} className="profile-label">Nombre completo</Text>
             <TextInput
               style={styles.input}
+              className="profile-input"
               value={name}
               onChangeText={setName}
               placeholderTextColor={COLORS.mutedText}
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Correo Electrónico</Text>
+          <View style={styles.inputGroup} className="profile-input-group">
+            <Text style={styles.label} className="profile-label">Correo Electrónico</Text>
             <TextInput
               style={styles.input}
+              className="profile-input"
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -91,20 +104,22 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Número de Habitación</Text>
+          <View style={styles.inputGroup} className="profile-input-group">
+            <Text style={styles.label} className="profile-label">Número de Habitación</Text>
             <TextInput
               style={styles.input}
+              className="profile-input"
               value={roomNumber}
               onChangeText={setRoomNumber}
               placeholderTextColor={COLORS.mutedText}
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Preferencias de ubicación / servicio hotelero</Text>
+          <View style={styles.inputGroup} className="profile-input-group">
+            <Text style={styles.label} className="profile-label">Preferencias de ubicación / servicio hotelero</Text>
             <TextInput
               style={[styles.input, styles.textArea]}
+              className="profile-input profile-text-area"
               value={preferences}
               onChangeText={setPreferences}
               multiline
@@ -114,8 +129,8 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.8}>
-            <Text style={styles.saveBtnText}>Guardar Cambios</Text>
+          <TouchableOpacity style={styles.saveBtn} className="profile-save-btn" onPress={handleSave} activeOpacity={0.8}>
+            <Text style={styles.saveBtnText} className="profile-save-btn-text">Guardar Cambios</Text>
           </TouchableOpacity>
         </View>
       </View>

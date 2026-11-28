@@ -1,23 +1,18 @@
 export interface GuestUser {
-  id: string;
+  id: string; // ID o UUID del huésped/usuario
+  reservaId?: string; // ID de la reserva asociada
+  reservaNumero?: string; // Ej: "R-2026-0040"
   name: string;
   email: string;
   roomNumber: string;
   checkInDate: string;
   checkOutDate: string;
+  estadoReserva?: string;
   preferences?: string;
   avatarUrl?: string;
 }
 
-export type RoomZone =
-  | 'mesita_noche_izq'
-  | 'mesita_noche_der'
-  | 'armario_principal'
-  | 'caja_fuerte'
-  | 'escritorio'
-  | 'lavabo_bano'
-  | 'estante_ducha'
-  | 'maletero_banco';
+export type RoomZone = string;
 
 export interface RoomArea {
   id: RoomZone;
@@ -29,12 +24,15 @@ export interface RoomArea {
 
 export interface StoredItem {
   id: string;
+  preferenciaId?: string;
   name: string;
   category: 'Ropa' | 'Higiene' | 'Electrónica' | 'Documentos/Valores' | 'Medicinas' | 'Otros';
   zone: RoomZone;
   notes?: string;
   photoUri?: string;
   createdAt: string;
+  paraLaNoche?: boolean;
+  estado?: string;
 }
 
 export const ROOM_AREAS: RoomArea[] = [

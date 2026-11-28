@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { COLORS } from '../constants/theme';
 import { ROOM_AREAS, RoomZone, StoredItem } from '../types';
+import './index.css';
 
 const CATEGORIES: StoredItem['category'][] = [
   'Ropa',
@@ -30,7 +31,7 @@ export default function DashboardScreen() {
 
   const [activeAreaFilter, setActiveAreaFilter] = useState<RoomZone | 'todas'>('todas');
   const [activeViewTab, setActiveViewTab] = useState<'habitacion' | 'bano'>('habitacion');
-  
+
   // Modal para añadir objeto
   const [modalVisible, setModalVisible] = useState(false);
   const [newItemName, setNewItemName] = useState('');
@@ -42,9 +43,9 @@ export default function DashboardScreen() {
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.brandTitle}>MÉMORA</Text>
-        <Text style={styles.loadingText}>Cargando espacio del huésped...</Text>
+      <View style={styles.centerContainer} className="dashboard-center-container">
+        <Text style={styles.brandTitle} className="dashboard-brand-title">MÉMORA</Text>
+        <Text style={styles.loadingText} className="dashboard-loading-text">Cargando espacio del huésped...</Text>
       </View>
     );
   }
@@ -52,14 +53,15 @@ export default function DashboardScreen() {
   // Si no hay usuario logueado, redirigir a Login
   if (!user) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.brandTitle}>MÉMORA</Text>
-        <Text style={styles.loadingText}>No hay ninguna sesión activa.</Text>
+      <View style={styles.centerContainer} className="dashboard-center-container">
+        <Text style={styles.brandTitle} className="dashboard-brand-title">MÉMORA</Text>
+        <Text style={styles.loadingText} className="dashboard-loading-text">No hay ninguna sesión activa.</Text>
         <TouchableOpacity
           style={styles.actionBtnPrimary}
+          className="dashboard-action-btn-primary"
           onPress={() => router.replace('/login')}
         >
-          <Text style={styles.actionBtnText}>Iniciar Sesión</Text>
+          <Text style={styles.actionBtnText} className="dashboard-action-btn-text">Iniciar Sesión</Text>
         </TouchableOpacity>
       </View>
     );
@@ -100,30 +102,31 @@ export default function DashboardScreen() {
   );
 
   return (
-    <View style={styles.mainWrapper}>
+    <View style={styles.mainWrapper} className="dashboard-main-wrapper">
       {/* Barra superior de navegación / Branding */}
       <header style={{ width: '100%' }}>
-        <View style={styles.navbar}>
-          <View style={styles.navBrand}>
-            <Text style={styles.navLogo}>MÉMORA</Text>
-            <Text style={styles.navTagline}>Habitación {user.roomNumber}</Text>
+        <View style={styles.navbar} className="dashboard-navbar">
+          <View style={styles.navBrand} className="dashboard-nav-brand">
+            <Text style={styles.navLogo} className="dashboard-nav-logo">MÉMORA</Text>
+            <Text style={styles.navTagline} className="dashboard-nav-tagline">Habitación {user.roomNumber}</Text>
           </View>
 
-          <View style={styles.navUserSection}>
+          <View style={styles.navUserSection} className="dashboard-nav-user-section">
             <TouchableOpacity
               style={styles.profileBadge}
+              className="dashboard-profile-badge"
               onPress={() => router.push('/profile')}
               activeOpacity={0.8}
             >
-              <View style={styles.avatarMini}>
-                <Text style={styles.avatarMiniText}>
+              <View style={styles.avatarMini} className="dashboard-avatar-mini">
+                <Text style={styles.avatarMiniText} className="dashboard-avatar-mini-text">
                   {user.name ? user.name.charAt(0).toUpperCase() : 'H'}
                 </Text>
               </View>
-              <View style={styles.guestInfo}>
-                <Text style={styles.guestName}>{user.name}</Text>
+              <View style={styles.guestInfo} className="dashboard-guest-info">
+                <Text style={styles.guestName} className="dashboard-guest-name">{user.name}</Text>
                 {user.checkInDate || user.checkOutDate ? (
-                  <Text style={styles.guestDates}>
+                  <Text style={styles.guestDates} className="dashboard-guest-dates">
                     {user.checkInDate} {user.checkOutDate ? `- ${user.checkOutDate}` : ''}
                   </Text>
                 ) : null}
@@ -132,58 +135,60 @@ export default function DashboardScreen() {
 
             <TouchableOpacity
               style={styles.navAddBtn}
+              className="dashboard-nav-add-btn"
               onPress={() => {
                 setModalError('');
                 setModalVisible(true);
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.navAddBtnText}>+ Guardar Objeto</Text>
+              <Text style={styles.navAddBtnText} className="dashboard-nav-add-btn-text">+ Guardar Objeto</Text>
             </TouchableOpacity>
           </View>
         </View>
       </header>
 
       {/* Contenido principal en ScrollView */}
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent} className="dashboard-scroll-content">
         {/* Banner de bienvenida y estadísticas rápidas */}
-        <View style={styles.welcomeBanner}>
+        <View style={styles.welcomeBanner} className="dashboard-welcome-banner">
           <View style={{ flex: 1 }}>
-            <Text style={styles.welcomeHeading}>¿Dónde deseas que estén tus cosas?</Text>
-            <Text style={styles.welcomeSub}>
+            <Text style={styles.welcomeHeading} className="dashboard-welcome-heading">¿Dónde deseas que estén tus cosas?</Text>
+            <Text style={styles.welcomeSub} className="dashboard-welcome-sub">
               Indica la ubicación preferida de tus pertenencias. El servicio de habitación y limpieza
               respetará cada una de tus indicaciones en tu estancia.
             </Text>
           </View>
-          <View style={styles.statCardsRow}>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{items.length}</Text>
-              <Text style={styles.statLabel}>Objetos asignados</Text>
+          <View style={styles.statCardsRow} className="dashboard-stat-cards-row">
+            <View style={styles.statCard} className="dashboard-stat-card">
+              <Text style={styles.statNumber} className="dashboard-stat-number">{items.length}</Text>
+              <Text style={styles.statLabel} className="dashboard-stat-label">Objetos asignados</Text>
             </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{roomAreas.length}</Text>
-              <Text style={styles.statLabel}>Zonas disponibles</Text>
+            <View style={styles.statCard} className="dashboard-stat-card">
+              <Text style={styles.statNumber} className="dashboard-stat-number">{roomAreas.length}</Text>
+              <Text style={styles.statLabel} className="dashboard-stat-label">Zonas disponibles</Text>
             </View>
           </View>
         </View>
 
         {/* Sección de Zonas de la Habitación con Imagen interactiva */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
+        <View style={styles.sectionContainer} className="dashboard-section-container">
+          <View style={styles.sectionHeader} className="dashboard-section-header">
             <View>
-              <Text style={styles.sectionTitle}>Plano Visual de Ubicaciones</Text>
-              <Text style={styles.sectionSubtitle}>
+              <Text style={styles.sectionTitle} className="dashboard-section-title">Plano Visual de Ubicaciones</Text>
+              <Text style={styles.sectionSubtitle} className="dashboard-section-subtitle">
                 Selecciona la vista para ver los espacios o filtrar pertenencias
               </Text>
             </View>
 
             {/* Pestañas dormitorio / baño */}
-            <View style={styles.tabToggleGroup}>
+            <View style={styles.tabToggleGroup} className="dashboard-tab-toggle-group">
               <TouchableOpacity
                 style={[
                   styles.tabToggleBtn,
                   activeViewTab === 'habitacion' && styles.tabToggleBtnActive,
                 ]}
+                className={`dashboard-tab-toggle-btn ${activeViewTab === 'habitacion' ? 'dashboard-tab-toggle-btn--active' : ''}`}
                 onPress={() => {
                   setActiveViewTab('habitacion');
                   setActiveAreaFilter('todas');
@@ -194,6 +199,7 @@ export default function DashboardScreen() {
                     styles.tabToggleText,
                     activeViewTab === 'habitacion' && styles.tabToggleTextActive,
                   ]}
+                  className={`dashboard-tab-toggle-text ${activeViewTab === 'habitacion' ? 'dashboard-tab-toggle-text--active' : ''}`}
                 >
                   Dormitorio
                 </Text>
@@ -203,6 +209,7 @@ export default function DashboardScreen() {
                   styles.tabToggleBtn,
                   activeViewTab === 'bano' && styles.tabToggleBtnActive,
                 ]}
+                className={`dashboard-tab-toggle-btn ${activeViewTab === 'bano' ? 'dashboard-tab-toggle-btn--active' : ''}`}
                 onPress={() => {
                   setActiveViewTab('bano');
                   setActiveAreaFilter('todas');
@@ -213,6 +220,7 @@ export default function DashboardScreen() {
                     styles.tabToggleText,
                     activeViewTab === 'bano' && styles.tabToggleTextActive,
                   ]}
+                  className={`dashboard-tab-toggle-text ${activeViewTab === 'bano' ? 'dashboard-tab-toggle-text--active' : ''}`}
                 >
                   Cuarto de Baño
                 </Text>
@@ -221,18 +229,22 @@ export default function DashboardScreen() {
           </View>
 
           {/* Tarjetas interactivas de zonas para la vista seleccionada */}
-          <View style={styles.roomAreasGrid}>
+          <View style={styles.roomAreasGrid} className="dashboard-room-areas-grid">
             <TouchableOpacity
               style={[
                 styles.zoneCard,
                 activeAreaFilter === 'todas' && styles.zoneCardActive,
               ]}
+              className={`dashboard-zone-card ${activeAreaFilter === 'todas' ? 'dashboard-zone-card--active' : ''}`}
               onPress={() => setActiveAreaFilter('todas')}
             >
-              <Text style={[styles.zoneTitle, activeAreaFilter === 'todas' && styles.zoneTitleActive]}>
+              <Text
+                style={[styles.zoneTitle, activeAreaFilter === 'todas' && styles.zoneTitleActive]}
+                className={`dashboard-zone-title ${activeAreaFilter === 'todas' ? 'dashboard-zone-title--active' : ''}`}
+              >
                 📍 Todas las zonas ({activeViewTab})
               </Text>
-              <Text style={styles.zoneItemsCount}>
+              <Text style={styles.zoneItemsCount} className="dashboard-zone-items-count">
                 {items.filter((it) => {
                   const area = getAreaObj(it.zone);
                   return (
@@ -251,10 +263,14 @@ export default function DashboardScreen() {
                 <TouchableOpacity
                   key={area.id}
                   style={[styles.zoneCard, isSelected && styles.zoneCardActive]}
+                  className={`dashboard-zone-card ${isSelected ? 'dashboard-zone-card--active' : ''}`}
                   onPress={() => setActiveAreaFilter(isSelected ? 'todas' : area.id)}
                 >
-                  <View style={styles.zoneCardHeader}>
-                    <Text style={[styles.zoneTitle, isSelected && styles.zoneTitleActive]}>
+                  <View style={styles.zoneCardHeader} className="dashboard-zone-card-header">
+                    <Text
+                      style={[styles.zoneTitle, isSelected && styles.zoneTitleActive]}
+                      className={`dashboard-zone-title ${isSelected ? 'dashboard-zone-title--active' : ''}`}
+                    >
                       {area.name}
                     </Text>
                     <View
@@ -262,25 +278,27 @@ export default function DashboardScreen() {
                         styles.badgeCount,
                         isSelected && { backgroundColor: COLORS.accent },
                       ]}
+                      className={`dashboard-badge-count ${isSelected ? 'dashboard-badge-count--active' : ''}`}
                     >
                       <Text
                         style={[
                           styles.badgeCountText,
                           isSelected && { color: '#FFF' },
                         ]}
+                        className={`dashboard-badge-count-text ${isSelected ? 'dashboard-badge-count-text--active' : ''}`}
                       >
                         {count}
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.zoneDesc}>{area.description}</Text>
+                  <Text style={styles.zoneDesc} className="dashboard-zone-desc">{area.description}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
           {/* Vista previa con foto del hotel */}
-          <View style={styles.roomPhotoBanner}>
+          <View style={styles.roomPhotoBanner} className="dashboard-room-photo-banner">
             <Image
               source={
                 activeViewTab === 'habitacion'
@@ -288,13 +306,14 @@ export default function DashboardScreen() {
                   : require('../../assets/images/baño_habitacion.jpg')
               }
               style={styles.hotelPreviewImg}
+              className="dashboard-hotel-preview-img"
               resizeMode="cover"
             />
-            <View style={styles.photoOverlayBadge}>
-              <Text style={styles.photoOverlayTitle}>
+            <View style={styles.photoOverlayBadge} className="dashboard-photo-overlay-badge">
+              <Text style={styles.photoOverlayTitle} className="dashboard-photo-overlay-title">
                 Vista: {activeViewTab === 'habitacion' ? 'Dormitorio Suite' : 'Baño Privado'}
               </Text>
-              <Text style={styles.photoOverlayDesc}>
+              <Text style={styles.photoOverlayDesc} className="dashboard-photo-overlay-desc">
                 Personal de camarería sincronizado con las preferencias del cliente
               </Text>
             </View>
@@ -302,96 +321,101 @@ export default function DashboardScreen() {
         </View>
 
         {/* Listado y Gestión de Objetos del Huésped */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.itemsSectionHeader}>
+        <View style={styles.sectionContainer} className="dashboard-section-container">
+          <View style={styles.itemsSectionHeader} className="dashboard-items-section-header">
             <View>
-              <Text style={styles.sectionTitle}>
+              <Text style={styles.sectionTitle} className="dashboard-section-title">
                 Tus Pertenencias Guardadas{' '}
                 {activeAreaFilter !== 'todas'
                   ? `en "${getAreaObj(activeAreaFilter as RoomZone)?.name}"`
                   : ''}
               </Text>
-              <Text style={styles.sectionSubtitle}>
+              <Text style={styles.sectionSubtitle} className="dashboard-section-subtitle">
                 {filteredItems.length} objeto(s) configurado(s) para tu estancia
               </Text>
             </View>
 
             <TouchableOpacity
               style={styles.btnAddSmall}
+              className="dashboard-btn-add-small"
               onPress={() => {
                 setModalError('');
                 setModalVisible(true);
               }}
             >
-              <Text style={styles.btnAddSmallText}>+ Añadir otro objeto</Text>
+              <Text style={styles.btnAddSmallText} className="dashboard-btn-add-small-text">+ Añadir otro objeto</Text>
             </TouchableOpacity>
           </View>
 
           {filteredItems.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyEmoji}>📦</Text>
-              <Text style={styles.emptyTitle}>No hay objetos en esta ubicación</Text>
-              <Text style={styles.emptySubtitle}>
+            <View style={styles.emptyState} className="dashboard-empty-state">
+              <Text style={styles.emptyEmoji} className="dashboard-empty-emoji">📦</Text>
+              <Text style={styles.emptyTitle} className="dashboard-empty-title">No hay objetos en esta ubicación</Text>
+              <Text style={styles.emptySubtitle} className="dashboard-empty-subtitle">
                 Haz clic en "+ Añadir otro objeto" para indicar al hotel dónde quieres colocar tus cosas.
               </Text>
               <TouchableOpacity
                 style={styles.emptyBtn}
+                className="dashboard-empty-btn"
                 onPress={() => {
                   setModalError('');
                   setModalVisible(true);
                 }}
               >
-                <Text style={styles.emptyBtnText}>Configurar Primer Objeto</Text>
+                <Text style={styles.emptyBtnText} className="dashboard-empty-btn-text">Configurar Primer Objeto</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.itemsGrid}>
+            <View style={styles.itemsGrid} className="dashboard-items-grid">
               {filteredItems.map((item) => {
                 const area = getAreaObj(item.zone);
                 return (
-                  <View key={item.id} style={styles.itemCard}>
-                    <View style={styles.itemCardTop}>
-                      <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>{item.category}</Text>
+                  <View key={item.id} style={styles.itemCard} className="dashboard-item-card">
+                    <View style={styles.itemCardTop} className="dashboard-item-card-top">
+                      <View style={styles.categoryBadge} className="dashboard-category-badge">
+                        <Text style={styles.categoryBadgeText} className="dashboard-category-badge-text">{item.category}</Text>
                       </View>
                       <TouchableOpacity
-                        onPress={() => removeItem(item.id)}
+                        onPress={() => removeItem(item.id, item.preferenciaId)}
                         style={styles.deleteBtn}
+                        className="dashboard-delete-btn"
                         accessibilityLabel="Eliminar objeto"
                       >
-                        <Text style={styles.deleteBtnText}>✕</Text>
+                        <Text style={styles.deleteBtnText} className="dashboard-delete-btn-text">✕</Text>
                       </TouchableOpacity>
                     </View>
 
-                    <Text style={styles.itemName}>{item.name}</Text>
+                    <Text style={styles.itemName} className="dashboard-item-name">{item.name}</Text>
 
-                    <View style={styles.itemZoneRow}>
-                      <Text style={styles.itemZoneLabel}>Ubicación:</Text>
-                      <Text style={styles.itemZoneValue}>{area ? area.name : item.zone}</Text>
+                    <View style={styles.itemZoneRow} className="dashboard-item-zone-row">
+                      <Text style={styles.itemZoneLabel} className="dashboard-item-zone-label">Ubicación:</Text>
+                      <Text style={styles.itemZoneValue} className="dashboard-item-zone-value">{area ? area.name : item.zone}</Text>
                     </View>
 
                     {item.notes ? (
-                      <View style={styles.itemNotesBox}>
-                        <Text style={styles.itemNotesLabel}>Instrucciones:</Text>
-                        <Text style={styles.itemNotesText}>"{item.notes}"</Text>
+                      <View style={styles.itemNotesBox} className="dashboard-item-notes-box">
+                        <Text style={styles.itemNotesLabel} className="dashboard-item-notes-label">Instrucciones:</Text>
+                        <Text style={styles.itemNotesText} className="dashboard-item-notes-text">"{item.notes}"</Text>
                       </View>
                     ) : null}
 
                     {/* Selector rápido para reubicar objeto */}
-                    <View style={styles.reassignSection}>
-                      <Text style={styles.reassignLabel}>Cambiar de sitio a:</Text>
+                    <View style={styles.reassignSection} className="dashboard-reassign-section">
+                      <Text style={styles.reassignLabel} className="dashboard-reassign-label">Cambiar de sitio a:</Text>
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         style={styles.reassignList}
+                        className="dashboard-reassign-list"
                       >
                         {roomAreas.filter((a) => a.id !== item.zone).map((targetArea) => (
                           <TouchableOpacity
                             key={targetArea.id}
                             style={styles.reassignChip}
-                            onPress={() => updateItemZone(item.id, targetArea.id)}
+                            className="dashboard-reassign-chip"
+                            onPress={() => updateItemZone(item.id, targetArea.id, item.preferenciaId)}
                           >
-                            <Text style={styles.reassignChipText}>{targetArea.name}</Text>
+                            <Text style={styles.reassignChipText} className="dashboard-reassign-chip-text">{targetArea.name}</Text>
                           </TouchableOpacity>
                         ))}
                       </ScrollView>
@@ -411,29 +435,30 @@ export default function DashboardScreen() {
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Añadir Objeto o Pertenencia</Text>
+        <View style={styles.modalBackdrop} className="dashboard-modal-backdrop">
+          <View style={styles.modalCard} className="dashboard-modal-card">
+            <View style={styles.modalHeader} className="dashboard-modal-header">
+              <Text style={styles.modalTitle} className="dashboard-modal-title">Añadir Objeto o Pertenencia</Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalCloseText}>✕</Text>
+                <Text style={styles.modalCloseText} className="dashboard-modal-close-text">✕</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.modalSubtitle}>
+            <Text style={styles.modalSubtitle} className="dashboard-modal-subtitle">
               Especifica qué objeto tienes y dónde quieres que el personal lo coloque.
             </Text>
 
             {modalError ? (
-              <View style={styles.modalErrorBox}>
-                <Text style={styles.modalErrorText}>{modalError}</Text>
+              <View style={styles.modalErrorBox} className="dashboard-modal-error-box">
+                <Text style={styles.modalErrorText} className="dashboard-modal-error-text">{modalError}</Text>
               </View>
             ) : null}
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Nombre del Objeto *</Text>
+            <View style={styles.inputGroup} className="dashboard-input-group">
+              <Text style={styles.inputLabel} className="dashboard-input-label">Nombre del Objeto *</Text>
               <TextInput
                 style={styles.textInput}
+                className="dashboard-text-input"
                 placeholder="Ej: Medicación diaria, Joyero, Pijama..."
                 placeholderTextColor={COLORS.mutedText}
                 value={newItemName}
@@ -441,9 +466,9 @@ export default function DashboardScreen() {
               />
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Categoría</Text>
-              <View style={styles.chipsRow}>
+            <View style={styles.inputGroup} className="dashboard-input-group">
+              <Text style={styles.inputLabel} className="dashboard-input-label">Categoría</Text>
+              <View style={styles.chipsRow} className="dashboard-chips-row">
                 {CATEGORIES.map((cat) => (
                   <TouchableOpacity
                     key={cat}
@@ -451,6 +476,7 @@ export default function DashboardScreen() {
                       styles.categoryChip,
                       newItemCategory === cat && styles.categoryChipActive,
                     ]}
+                    className={`dashboard-category-chip ${newItemCategory === cat ? 'dashboard-category-chip--active' : ''}`}
                     onPress={() => setNewItemCategory(cat)}
                   >
                     <Text
@@ -458,6 +484,7 @@ export default function DashboardScreen() {
                         styles.categoryChipText,
                         newItemCategory === cat && styles.categoryChipTextActive,
                       ]}
+                      className={`dashboard-category-chip-text ${newItemCategory === cat ? 'dashboard-category-chip-text--active' : ''}`}
                     >
                       {cat}
                     </Text>
@@ -466,8 +493,8 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>¿Dónde deseas que esté colocado? *</Text>
+            <View style={styles.inputGroup} className="dashboard-input-group">
+              <Text style={styles.inputLabel} className="dashboard-input-label">¿Dónde deseas que esté colocado? *</Text>
               <ScrollView style={{ maxHeight: 150 }}>
                 {roomAreas.map((area) => (
                   <TouchableOpacity
@@ -476,6 +503,7 @@ export default function DashboardScreen() {
                       styles.zoneOptionItem,
                       newItemZone === area.id && styles.zoneOptionItemActive,
                     ]}
+                    className={`dashboard-zone-option-item ${newItemZone === area.id ? 'dashboard-zone-option-item--active' : ''}`}
                     onPress={() => setNewItemZone(area.id)}
                   >
                     <Text
@@ -483,6 +511,7 @@ export default function DashboardScreen() {
                         styles.zoneOptionText,
                         newItemZone === area.id && styles.zoneOptionTextActive,
                       ]}
+                      className={`dashboard-zone-option-text ${newItemZone === area.id ? 'dashboard-zone-option-text--active' : ''}`}
                     >
                       {area.name} ({area.location === 'dormitorio' ? 'Habitación' : 'Baño'})
                     </Text>
@@ -491,10 +520,11 @@ export default function DashboardScreen() {
               </ScrollView>
             </View>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Instrucciones especiales para el personal</Text>
+            <View style={styles.inputGroup} className="dashboard-input-group">
+              <Text style={styles.inputLabel} className="dashboard-input-label">Instrucciones especiales para el personal</Text>
               <TextInput
-                style={[styles.textInput, styles.notesInput]}
+
+                className="dashboard-text-input dashboard-notes-input"
                 placeholder="Ej: Mantener dentro del estuche, no mover del lado derecho..."
                 placeholderTextColor={COLORS.mutedText}
                 value={newItemNotes}
@@ -504,23 +534,24 @@ export default function DashboardScreen() {
               />
             </View>
 
-            <View style={styles.modalButtonsRow}>
+            <View className="dashboard-modal-buttons-row">
               <TouchableOpacity
-                style={styles.modalCancelBtn}
+
+                className="dashboard-modal-cancel-btn"
                 onPress={() => setModalVisible(false)}
               >
-                <Text style={styles.modalCancelText}>Cancelar</Text>
+                <Text className="dashboard-modal-cancel-text">Cancelar</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[
-                  styles.modalSubmitBtn,
                   (!newItemName.trim() || isSavingItem) && { opacity: 0.5 },
                 ]}
+                className={`dashboard-modal-submit-btn ${(!newItemName.trim() || isSavingItem) ? 'dashboard-modal-submit-btn--disabled' : ''}`}
                 disabled={!newItemName.trim() || isSavingItem}
                 onPress={handleCreateItem}
               >
-                <Text style={styles.modalSubmitText}>
+                <Text className="dashboard-modal-submit-text">
                   {isSavingItem ? 'Guardando...' : 'Guardar Ubicación'}
                 </Text>
               </TouchableOpacity>
@@ -531,619 +562,3 @@ export default function DashboardScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  mainWrapper: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  centerContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  brandTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: COLORS.accent,
-    letterSpacing: 4,
-  },
-  loadingText: {
-    fontSize: 16,
-    color: COLORS.text,
-    marginVertical: 16,
-  },
-  actionBtnPrimary: {
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  actionBtnText: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  navbar: {
-    backgroundColor: COLORS.card,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  navBrand: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 10,
-  },
-  navLogo: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: COLORS.accent,
-    letterSpacing: 3,
-  },
-  navTagline: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.mutedText,
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  navUserSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  profileBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 30,
-    backgroundColor: COLORS.lightGray,
-  },
-  avatarMini: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarMiniText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  guestInfo: {
-    display: Platform.OS === 'web' ? 'flex' : 'none',
-  },
-  guestName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  guestDates: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-  },
-  navAddBtn: {
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-  },
-  navAddBtnText: {
-    color: '#FFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  scrollContent: {
-    padding: 24,
-    maxWidth: 1200,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  welcomeBanner: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: Platform.OS === 'web' ? 'row' : 'column',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-    gap: 20,
-  },
-  welcomeHeading: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.text,
-    marginBottom: 6,
-  },
-  welcomeSub: {
-    fontSize: 14,
-    color: COLORS.mutedText,
-    lineHeight: 20,
-    maxWidth: 620,
-  },
-  statCardsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statCard: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    minWidth: 110,
-  },
-  statNumber: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: COLORS.accent,
-  },
-  statLabel: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  sectionContainer: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 18,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  sectionSubtitle: {
-    fontSize: 13,
-    color: COLORS.mutedText,
-    marginTop: 2,
-  },
-  tabToggleGroup: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.lightGray,
-    padding: 4,
-    borderRadius: 10,
-  },
-  tabToggleBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  tabToggleBtnActive: {
-    backgroundColor: COLORS.accent,
-  },
-  tabToggleText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  tabToggleTextActive: {
-    color: '#FFF',
-  },
-  roomAreasGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 20,
-  },
-  zoneCard: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 14,
-    flex: 1,
-    minWidth: 200,
-  },
-  zoneCardActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentLight,
-  },
-  zoneCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  zoneTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  zoneTitleActive: {
-    color: COLORS.accent,
-  },
-  zoneItemsCount: {
-    fontSize: 12,
-    color: COLORS.mutedText,
-    marginTop: 4,
-  },
-  badgeCount: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-  },
-  badgeCountText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  zoneDesc: {
-    fontSize: 12,
-    color: COLORS.mutedText,
-    lineHeight: 16,
-  },
-  roomPhotoBanner: {
-    position: 'relative',
-    height: 220,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginTop: 10,
-  },
-  hotelPreviewImg: {
-    width: '100%',
-    height: '100%',
-  },
-  photoOverlayBadge: {
-    position: 'absolute',
-    bottom: 12,
-    left: 12,
-    right: 12,
-    backgroundColor: 'rgba(74, 45, 40, 0.85)',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  photoOverlayTitle: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  photoOverlayDesc: {
-    color: '#F0ECE9',
-    fontSize: 12,
-    marginTop: 2,
-  },
-  itemsSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  btnAddSmall: {
-    backgroundColor: COLORS.accentLight,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  btnAddSmallText: {
-    color: COLORS.accent,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 20,
-  },
-  emptyEmoji: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.text,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: COLORS.mutedText,
-    marginTop: 4,
-    textAlign: 'center',
-    maxWidth: 400,
-    lineHeight: 18,
-  },
-  emptyBtn: {
-    marginTop: 18,
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  emptyBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  itemsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
-  },
-  itemCard: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 14,
-    padding: 16,
-    flex: 1,
-    minWidth: 280,
-    maxWidth: 360,
-  },
-  itemCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  categoryBadge: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 12,
-  },
-  categoryBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.mutedText,
-    textTransform: 'uppercase',
-  },
-  deleteBtn: {
-    padding: 4,
-  },
-  deleteBtnText: {
-    fontSize: 14,
-    color: COLORS.mutedText,
-    fontWeight: 'bold',
-  },
-  itemName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: 8,
-  },
-  itemZoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  itemZoneLabel: {
-    fontSize: 12,
-    color: COLORS.mutedText,
-  },
-  itemZoneValue: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.accent,
-  },
-  itemNotesBox: {
-    backgroundColor: COLORS.card,
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 12,
-  },
-  itemNotesLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.mutedText,
-    marginBottom: 2,
-  },
-  itemNotesText: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    color: COLORS.text,
-  },
-  reassignSection: {
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 10,
-  },
-  reassignLabel: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  reassignList: {
-    flexDirection: 'row',
-  },
-  reassignChip: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    marginRight: 6,
-  },
-  reassignChipText: {
-    fontSize: 11,
-    color: COLORS.text,
-    fontWeight: '600',
-  },
-  // Modal
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 26,
-    width: '100%',
-    maxWidth: 520,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  modalCloseText: {
-    fontSize: 18,
-    color: COLORS.mutedText,
-    fontWeight: 'bold',
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    color: COLORS.mutedText,
-    marginBottom: 18,
-  },
-  modalErrorBox: {
-    backgroundColor: '#FFEBEE',
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#FFCDD2',
-  },
-  modalErrorText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  inputGroup: {
-    marginBottom: 14,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: 6,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'web' ? 10 : 8,
-    fontSize: 14,
-    color: COLORS.text,
-    backgroundColor: '#FAFAFA',
-  },
-  notesInput: {
-    height: 70,
-    textAlignVertical: 'top',
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  categoryChip: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 14,
-  },
-  categoryChipActive: {
-    backgroundColor: COLORS.accent,
-  },
-  categoryChipText: {
-    fontSize: 12,
-    color: COLORS.text,
-    fontWeight: '600',
-  },
-  categoryChipTextActive: {
-    color: '#FFF',
-  },
-  zoneOptionItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 6,
-    backgroundColor: '#FAFAFA',
-  },
-  zoneOptionItemActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentLight,
-  },
-  zoneOptionText: {
-    fontSize: 13,
-    color: COLORS.text,
-  },
-  zoneOptionTextActive: {
-    fontWeight: '700',
-    color: COLORS.accent,
-  },
-  modalButtonsRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 12,
-    marginTop: 16,
-  },
-  modalCancelBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: COLORS.lightGray,
-  },
-  modalCancelText: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  modalSubmitBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: COLORS.accent,
-  },
-  modalSubmitText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});

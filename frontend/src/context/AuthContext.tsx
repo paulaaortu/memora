@@ -7,13 +7,12 @@ interface AuthContextType {
   items: StoredItem[];
   roomAreas: RoomArea[];
   isLoading: boolean;
-  login: (email: string, roomNumber: string) => Promise<boolean>;
-  register: (userData: Omit<GuestUser, 'id'>) => Promise<void>;
+  login: (reservationNumber: string, email: string) => Promise<boolean>;
   updateProfile: (data: Partial<GuestUser>) => Promise<void>;
   logout: () => void;
   addItem: (item: Omit<StoredItem, 'id' | 'createdAt'>) => Promise<void>;
-  removeItem: (id: string) => Promise<void>;
-  updateItemZone: (id: string, newZone: RoomZone) => Promise<void>;
+  removeItem: (id: string, preferenciaId?: string) => Promise<void>;
+  updateItemZone: (id: string, newZone: RoomZone, preferenciaId?: string) => Promise<void>;
   refreshData: () => Promise<void>;
 }
 
@@ -28,7 +27,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roomAreas, setRoomAreas] = useState<RoomArea[]>(ROOM_AREAS);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Carga inicial de sesión local y sincronización con Supabase
+  // Carga inicial desde almacenamiento local y refresco con Supabase
   useEffect(() => {
     const initApp = async () => {
       try {
@@ -41,24 +40,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
-        // Cargar espacios de la habitación desde Supabase
-        const remoteAreas = await RoomService.getRoomSpaces(loadedUser?.roomNumber);
-        if (remoteAreas && remoteAreas.length > 0) {
-          setRoomAreas(remoteAreas);
-        }
-
-        // Cargar objetos desde Supabase
         if (loadedUser) {
-          const remoteItems = await BelongingService.getItems(loadedUser.roomNumber, loadedUser.id);
-          if (remoteItems && remoteItems.length > 0) {
+          // Cargar espacios de la habitación de la reserva
+          const remoteAreas = await RoomService.getRoomSpaces(loadedUser.roomNumber);
+          if (remoteAreas && remoteAreas.length > 0) {
+            setRoomAreas(remoteAreas);
+          }
+
+          // Cargar pertenencias asociadas a la reserva
+          const remoteItems = await BelongingService.getItems(loadedUser.roomNumber, loadedUser.reservaId);
+          if (remoteItems) {
             setItems(remoteItems);
-          } else if (typeof window !== 'undefined' && window.localStorage) {
-            const savedItems = window.localStorage.getItem(STORAGE_KEY_ITEMS);
-            if (savedItems) setItems(JSON.parse(savedItems));
           }
         }
       } catch (err) {
-        console.warn('Error inicializando datos con Supabase:', err);
+        console.warn('Error inicializando sesión:', err);
       } finally {
         setIsLoading(false);
       }
@@ -87,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const [remoteAreas, remoteItems] = await Promise.all([
         RoomService.getRoomSpaces(user.roomNumber),
-        BelongingService.getItems(user.roomNumber, user.id),
+        BelongingService.getItems(user.roomNumber, user.reservaId),
       ]);
       if (remoteAreas && remoteAreas.length > 0) setRoomAreas(remoteAreas);
       if (remoteItems) setItems(remoteItems);
@@ -96,53 +92,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // ✅ CORREGIDO: Ahora carga tanto las zonas de la habitación como los objetos al iniciar sesión
-  const login = async (email: string, roomNumber: string): Promise<boolean> => {
+  const login = async (reservationNumber: string, email: string): Promise<boolean> => {
     setIsLoading(true);
     try {
-      const guest = await GuestService.loginGuest(email, roomNumber);
+      const guest = await GuestService.loginByReservation(reservationNumber, email);
       if (guest) {
         setUser(guest);
 
-        const [remoteAreas, remoteItems] = await Promise.all([
+        // Cargar las zonas y pertenencias de la reserva
+        const [areas, remoteItems] = await Promise.all([
           RoomService.getRoomSpaces(guest.roomNumber),
-          BelongingService.getItems(guest.roomNumber, guest.id),
+          BelongingService.getItems(guest.roomNumber, guest.reservaId),
         ]);
 
-        if (remoteAreas && remoteAreas.length > 0) {
-          setRoomAreas(remoteAreas);
+        if (areas && areas.length > 0) {
+          setRoomAreas(areas);
         }
-
-        const currentItems = remoteItems && remoteItems.length > 0 ? remoteItems : [];
+        const currentItems = remoteItems || [];
         setItems(currentItems);
         saveToStorage(guest, currentItems);
         return true;
       }
-    } catch (error) {
-      console.error('Error en login:', error);
     } finally {
       setIsLoading(false);
     }
     return false;
-  };
-
-  // ✅ CORREGIDO: Ahora carga las zonas de la habitación de Supabase tras registrar al huésped
-  const register = async (userData: Omit<GuestUser, 'id'>): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const newGuest = await GuestService.registerGuest(userData);
-      setUser(newGuest);
-
-      const remoteAreas = await RoomService.getRoomSpaces(newGuest.roomNumber);
-      if (remoteAreas && remoteAreas.length > 0) {
-        setRoomAreas(remoteAreas);
-      }
-
-      setItems([]);
-      saveToStorage(newGuest, []);
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   const updateProfile = async (data: Partial<GuestUser>): Promise<void> => {
@@ -156,26 +130,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     setUser(null);
     setItems([]);
+    setRoomAreas(ROOM_AREAS);
     saveToStorage(null, []);
   };
 
   const addItem = async (item: Omit<StoredItem, 'id' | 'createdAt'>): Promise<void> => {
-    const saved = await BelongingService.addItem(item, user?.roomNumber, user?.id);
+    const saved = await BelongingService.addItem(item, user?.reservaId);
     const updatedList = [saved, ...items];
     setItems(updatedList);
     saveToStorage(user, updatedList);
   };
 
-  const removeItem = async (id: string): Promise<void> => {
-    await BelongingService.deleteItem(id);
-    const updatedList = items.filter((it) => it.id !== id);
+  const removeItem = async (id: string, preferenciaId?: string): Promise<void> => {
+    await BelongingService.deleteItem(id, preferenciaId);
+    const updatedList = items.filter((it) => it.id !== id && it.preferenciaId !== preferenciaId);
     setItems(updatedList);
     saveToStorage(user, updatedList);
   };
 
-  const updateItemZone = async (id: string, newZone: RoomZone): Promise<void> => {
-    await BelongingService.updateZone(id, newZone);
-    const updatedList = items.map((it) => (it.id === id ? { ...it, zone: newZone } : it));
+  const updateItemZone = async (id: string, newZone: RoomZone, preferenciaId?: string): Promise<void> => {
+    await BelongingService.updateZone(id, newZone, preferenciaId);
+    const updatedList = items.map((it) =>
+      it.id === id || (preferenciaId && it.preferenciaId === preferenciaId)
+        ? { ...it, zone: newZone }
+        : it
+    );
     setItems(updatedList);
     saveToStorage(user, updatedList);
   };
@@ -188,7 +167,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         roomAreas,
         isLoading,
         login,
-        register,
         updateProfile,
         logout,
         addItem,
