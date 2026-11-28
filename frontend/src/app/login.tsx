@@ -19,14 +19,37 @@ export default function LoginScreen() {
   const [roomNumber, setRoomNumber] = useState('');
   const [error, setError] = useState('');
 
-  const handleLogin = () => {
-    if (!email.trim() || !roomNumber.trim()) {
-      setError('Por favor, introduce tu email y número de habitación.');
+  const handleLogin = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanRoom = roomNumber.trim();
+
+    if (!cleanEmail || !cleanRoom) {
+      setError('Por favor, introduce tu correo electrónico y número de habitación.');
       return;
     }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setError('Formato de correo inválido. Debe ser como: ejemplo@hotel.com');
+      return;
+    }
+
+    if (!/^\d+$/.test(cleanRoom)) {
+      setError('El número de habitación debe contener solo dígitos numéricos (ej: 304).');
+      return;
+    }
+
     setError('');
-    login(email.trim(), roomNumber.trim());
-    router.replace('/');
+    try {
+      const success = await login(cleanEmail, cleanRoom);
+      if (success) {
+        router.replace('/');
+      } else {
+        setError('No se encontró ninguna reserva con ese correo y número de habitación.');
+      }
+    } catch (err: any) {
+      setError(`Error al conectar con la base de datos: ${err?.message || 'Error desconocido'}`);
+    }
   };
 
   return (
@@ -48,7 +71,7 @@ export default function LoginScreen() {
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Correo Electrónico</Text>
+          <Text style={styles.label}>Correo Electrónico *</Text>
           <TextInput
             style={styles.input}
             value={email}
@@ -58,18 +81,21 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
           />
+          <Text style={styles.helperText}>Formato: usuario@dominio.com (sin espacios)</Text>
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Número de Habitación</Text>
+          <Text style={styles.label}>Número de Habitación *</Text>
           <TextInput
             style={styles.input}
             value={roomNumber}
-            onChangeText={setRoomNumber}
+            onChangeText={(txt) => setRoomNumber(txt.replace(/[^0-9]/g, ''))}
             placeholder="Ej: 304"
             placeholderTextColor={COLORS.mutedText}
             keyboardType="numeric"
+            maxLength={5}
           />
+          <Text style={styles.helperText}>Formato: Solo números (ej: 304)</Text>
         </View>
 
         <TouchableOpacity style={styles.buttonPrimary} onPress={handleLogin} activeOpacity={0.8}>
@@ -161,6 +187,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
     marginBottom: 6,
+  },
+  helperText: {
+    fontSize: 11,
+    color: COLORS.mutedText,
+    marginTop: 4,
   },
   input: {
     borderWidth: 1,

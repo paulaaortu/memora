@@ -1,240 +1,373 @@
 import { supabase } from '../../services/supabase';
-import { RoomArea, GuestUser, StoredItem, RoomZone } from '../types';
+import { GuestUser, StoredItem, RoomArea, RoomZone, ROOM_AREAS } from '../types';
 
-/**
- * Servicios para interactuar con Supabase en tiempo real.
- * Diseñado con soporte bilingüe/resiliente (español e inglés: habitaciones/espacios/objetos o rooms/areas/items)
- */
+// Helper para obtener el UUID de una habitación a partir de su número (ej: "305")
+async function getHabitacionId(roomNumber: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('habitaciones')
+    .select('id, numero')
+    .eq('numero', roomNumber.trim())
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error consultando tabla habitaciones:', error);
+    throw new Error(`Error de Supabase al buscar habitación: ${error.message} (código: ${error.code})`);
+  }
+
+  if (!data) return null;
+  return data.id;
+}
+
+// Helper para obtener la reserva activa de un huésped en una habitación
+async function getReservaActiva(huespedId: string, habitacionId?: string) {
+  let query = supabase
+    .from('reservas')
+    .select('id, habitacion_id, entrada, salida, habitaciones(numero)')
+    .eq('huesped_id', huespedId)
+    .order('entrada', { ascending: false })
+    .limit(1);
+
+  if (habitacionId) {
+    query = query.eq('habitacion_id', habitacionId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+  if (error) {
+    console.error('Error obteniendo reserva activa:', error.message);
+  }
+  return data;
+}
 
 export const RoomService = {
-  // Obtener espacios/zonas de habitaciones desde Supabase
   async getRoomSpaces(roomNumber?: string): Promise<RoomArea[]> {
-    try {
-      // 1. Intentar tabla 'espacios' o 'espacios_habitacion' o 'room_areas'
-      let { data, error } = await supabase
-        .from('espacios')
-        .select('*');
+    if (!roomNumber) return ROOM_AREAS;
 
-      if (error || !data) {
-        const fallbackQuery = await supabase.from('room_areas').select('*');
-        data = fallbackQuery.data;
-        error = fallbackQuery.error;
+    try {
+      const habitacionId = await getHabitacionId(roomNumber);
+      if (!habitacionId) return ROOM_AREAS;
+
+      const { data, error } = await supabase
+        .from('localizaciones')
+        .select('id, nombre, tipo, descripcion_voz')
+        .eq('habitacion_id', habitacionId);
+
+      if (error || !data || data.length === 0) {
+        if (error) console.warn('Error cargando localizaciones:', error.message);
+        return ROOM_AREAS;
       }
 
-      if (data && data.length > 0) {
-        return data.map((item: any) => ({
-          id: (item.code || item.slug || item.id) as RoomZone,
-          name: item.nombre || item.name || item.titulo || 'Espacio',
-          location: (item.ubicacion || item.location || 'dormitorio') as 'dormitorio' | 'bano',
-          description: item.descripcion || item.description || '',
-          icon: item.icono || item.icon || 'cube-outline',
-        }));
-      }
-    } catch (err) {
-      console.warn('Error al recuperar espacios desde Supabase:', err);
+      return data.map((row: any) => ({
+        id: row.id as RoomZone,
+        name: row.nombre,
+        location:
+          row.tipo?.toLowerCase().includes('bano') || row.tipo?.toLowerCase().includes('baño')
+            ? 'bano'
+            : 'dormitorio',
+        description: row.descripcion_voz || '',
+        icon: 'cube-outline',
+      }));
+    } catch {
+      return ROOM_AREAS;
     }
-    return [];
-  },
-
-  // Obtener habitaciones registradas
-  async getRooms(): Promise<any[]> {
-    try {
-      const { data, error } = await supabase.from('habitaciones').select('*');
-      if (!error && data) return data;
-    } catch (err) {
-      console.warn('Error al obtener habitaciones:', err);
-    }
-    return [];
   },
 };
 
 export const GuestService = {
-  // Iniciar sesión con email y habitación buscando en 'huespedes' / 'reservas'
   async loginGuest(email: string, roomNumber: string): Promise<GuestUser | null> {
-    try {
-      // Buscar en 'huespedes'
-      const { data, error } = await supabase
-        .from('huespedes')
-        .select('*')
-        .ilike('email', email.trim())
-        .limit(1);
+    const cleanRoom = roomNumber.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
-      if (!error && data && data.length > 0) {
-        const g = data[0];
-        return {
-          id: String(g.id),
-          name: g.nombre || g.name || email.split('@')[0],
-          email: g.email,
-          roomNumber: g.habitacion || g.numero_habitacion || roomNumber,
-          checkInDate: g.check_in || g.fecha_llegada || '',
-          checkOutDate: g.check_out || g.fecha_salida || '',
-          preferences: g.preferencias || g.preferences || '',
-        };
-      }
-    } catch (err) {
-      console.warn('Error en loginGuest Supabase:', err);
+    // 1. Verificar que la habitación existe y obtener su UUID
+    const habitacionId = await getHabitacionId(cleanRoom);
+    if (!habitacionId) {
+      throw new Error(`La habitación "${cleanRoom}" no existe en la tabla 'habitaciones'.`);
     }
 
-    // Si aún no está en la base de datos o falló, crear el objeto de sesión para el huésped
-    return {
-      id: 'guest_' + Date.now(),
-      name: email.split('@')[0],
-      email: email.trim(),
-      roomNumber: roomNumber.trim(),
-      checkInDate: '',
-      checkOutDate: '',
-      preferences: '',
-    };
-  },
+    // 2. Autenticar con Supabase Auth
+    const defaultPassword = `Memora_${cleanEmail}_2026!`;
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: defaultPassword,
+    });
 
-  // Registrar nuevo huésped en Supabase
-  async registerGuest(guest: Omit<GuestUser, 'id'>): Promise<GuestUser> {
-    try {
-      const { data, error } = await supabase
-        .from('huespedes')
-        .insert({
-          nombre: guest.name,
-          email: guest.email,
-          habitacion: guest.roomNumber,
-          check_in: guest.checkInDate || null,
-          check_out: guest.checkOutDate || null,
-          preferencias: guest.preferences || null,
-        })
-        .select()
-        .single();
+    if (authError || !authData.user) {
+      throw new Error(`Error de acceso: ${authError?.message || 'Usuario no encontrado'}`);
+    }
 
-      if (!error && data) {
-        return {
-          id: String(data.id),
-          name: data.nombre,
-          email: data.email,
-          roomNumber: data.habitacion,
-          checkInDate: data.check_in || '',
-          checkOutDate: data.check_out || '',
-          preferences: data.preferencias || '',
-        };
-      }
-    } catch (err) {
-      console.warn('Error en registerGuest Supabase:', err);
+    const userId = authData.user.id;
+
+    // 3. Buscar la reserva vinculada a este huésped y habitación
+    const reserva = await getReservaActiva(userId, habitacionId);
+    if (!reserva) {
+      throw new Error(`No hay ninguna reserva registrada para este usuario en la habitación ${cleanRoom}.`);
     }
 
     return {
-      ...guest,
-      id: 'guest_' + Date.now(),
+      id: userId,
+      name: authData.user.user_metadata?.nombre || cleanEmail.split('@')[0],
+      email: cleanEmail,
+      roomNumber: cleanRoom,
+      checkInDate: reserva.entrada || '',
+      checkOutDate: reserva.salida || '',
+      preferences: authData.user.user_metadata?.preferencias || '',
     };
   },
 
-  // Actualizar perfil de huésped
-  async updateProfile(id: string, updates: Partial<GuestUser>): Promise<boolean> {
-    try {
-      const payload: any = {};
-      if (updates.name) payload.nombre = updates.name;
-      if (updates.email) payload.email = updates.email;
-      if (updates.roomNumber) payload.habitacion = updates.roomNumber;
-      if (updates.preferences !== undefined) payload.preferencias = updates.preferences;
+  async registerGuest(userData: Omit<GuestUser, 'id'>): Promise<GuestUser> {
+    const cleanRoom = userData.roomNumber.trim();
+    const cleanEmail = userData.email.trim().toLowerCase();
+    const cleanName = userData.name.trim();
 
-      const { error } = await supabase
-        .from('huespedes')
-        .update(payload)
-        .eq('id', id);
+    // 1. Validar que la habitación exista y obtener su UUID
+    const habitacionId = await getHabitacionId(cleanRoom);
+    if (!habitacionId) {
+      throw new Error(`La habitación "${cleanRoom}" no existe en el hotel.`);
+    }
 
-      return !error;
-    } catch {
-      return false;
+    // 2. Comprobar que existe una reserva activa para esa habitación
+    // (Busca una reserva en esa habitación que aún no tenga huésped asignado o que ya pertenezca a este usuario)
+    const { data: reservaExistente, error: searchReservaError } = await supabase
+      .from('reservas')
+      .select('id, huesped_id, entrada, salida')
+      .eq('habitacion_id', habitacionId)
+      .order('entrada', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (searchReservaError) {
+      throw new Error(`Error al comprobar reservas: ${searchReservaError.message}`);
+    }
+
+    if (!reservaExistente) {
+      throw new Error(
+        `No hay ninguna reserva registrada en el hotel para la habitación ${cleanRoom}. Contacta con recepción.`
+      );
+    }
+
+    // 3. Crear o autenticar el usuario en Supabase Auth
+    const defaultPassword = `Memora_${cleanEmail}_2026!`;
+    let userId: string;
+
+    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password: defaultPassword,
+      options: {
+        data: {
+          nombre: cleanName,
+          preferencias: userData.preferences || '',
+        },
+      },
+    });
+
+    if (signUpError) {
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: defaultPassword,
+      });
+      if (signInError || !signInData.user) {
+        throw new Error(`Error en Auth: ${signUpError.message}`);
+      }
+      userId = signInData.user.id;
+    } else if (signUpData.user) {
+      userId = signUpData.user.id;
+      if (!signUpData.session) {
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: defaultPassword,
+        });
+      }
+    } else {
+      throw new Error('No se pudo obtener el ID de usuario de Supabase Auth.');
+    }
+
+    // Verificar que la reserva no pertenezca ya a otro huésped diferente
+    if (reservaExistente.huesped_id && reservaExistente.huesped_id !== userId) {
+      throw new Error(
+        `La reserva de la habitación ${cleanRoom} ya está vinculada a otro huésped.`
+      );
+    }
+
+    // 4. Registrar el perfil en la tabla 'huespedes'
+    const { error: huespedError } = await supabase
+      .from('huespedes')
+      .upsert({
+        id: userId,
+        consentimiento_en: new Date().toISOString(),
+      });
+
+    if (huespedError) {
+      throw new Error(`Error al guardar en tabla 'huespedes': ${huespedError.message}`);
+    }
+
+    // 5. Vincular este huésped a la reserva existente (en lugar de crear una reserva falsa)
+    const { data: reservaActualizada, error: updateReservaError } = await supabase
+      .from('reservas')
+      .update({
+        huesped_id: userId,
+        ...(userData.checkInDate && { entrada: userData.checkInDate }),
+        ...(userData.checkOutDate && { salida: userData.checkOutDate }),
+      })
+      .eq('id', reservaExistente.id)
+      .select()
+      .single();
+
+    if (updateReservaError) {
+      throw new Error(`Error al vincular la reserva: ${updateReservaError.message}`);
+    }
+
+    return {
+      id: userId,
+      name: cleanName,
+      email: cleanEmail,
+      roomNumber: cleanRoom,
+      checkInDate: reservaActualizada.entrada || '',
+      checkOutDate: reservaActualizada.salida || '',
+      preferences: userData.preferences || '',
+    };
+  },
+
+  async updateProfile(id: string, updates: Partial<GuestUser>): Promise<void> {
+    await supabase.auth.updateUser({
+      data: {
+        ...(updates.name !== undefined && { nombre: updates.name }),
+        ...(updates.preferences !== undefined && { preferencias: updates.preferences }),
+      },
+    });
+
+    if (updates.checkInDate !== undefined || updates.checkOutDate !== undefined) {
+      const reserva = await getReservaActiva(id);
+      if (reserva) {
+        await supabase
+          .from('reservas')
+          .update({
+            ...(updates.checkInDate !== undefined && { entrada: updates.checkInDate }),
+            ...(updates.checkOutDate !== undefined && { salida: updates.checkOutDate }),
+          })
+          .eq('id', reserva.id);
+      }
     }
   },
 };
 
 export const BelongingService = {
-  // Obtener pertenencias/objetos guardados de un huésped o habitación
   async getItems(roomNumber?: string, guestId?: string): Promise<StoredItem[]> {
-    try {
-      let query = supabase.from('objetos').select('*');
+    if (!guestId) return [];
 
-      if (guestId && !guestId.startsWith('guest_')) {
-        query = query.eq('huesped_id', guestId);
-      } else if (roomNumber) {
-        query = query.eq('habitacion', roomNumber);
-      }
+    const habitacionId = roomNumber ? await getHabitacionId(roomNumber) : undefined;
+    const reserva = await getReservaActiva(guestId, habitacionId || undefined);
+    if (!reserva) return [];
 
-      const { data, error } = await query;
-      if (!error && data) {
-        return data.map((item: any) => ({
-          id: String(item.id),
-          name: item.nombre || item.name || '',
-          category: item.categoria || item.category || 'Otros',
-          zone: (item.zona || item.espacio || item.zone) as RoomZone,
-          notes: item.instrucciones || item.notas || item.notes || '',
-          createdAt: item.created_at || new Date().toISOString(),
-        }));
-      }
-    } catch (err) {
-      console.warn('Error al cargar objetos desde Supabase:', err);
+    const { data, error } = await supabase
+      .from('objetos')
+      .select(`
+        id,
+        nombre,
+        preferencias (
+          id,
+          localizacion_id,
+          motivo,
+          actualizado_en
+        )
+      `)
+      .eq('reserva_id', reserva.id);
+
+    if (error) {
+      console.error('Error obteniendo objetos:', error.message);
+      return [];
     }
-    return [];
+
+    return (data || []).map((row: any) => {
+      const pref = Array.isArray(row.preferencias) ? row.preferencias[0] : row.preferencias;
+      return {
+        id: row.id,
+        name: row.nombre,
+        category: 'Otros',
+        zone: (pref?.localizacion_id || 'mesita_noche_izq') as RoomZone,
+        notes: pref?.motivo || '',
+        createdAt: pref?.actualizado_en || new Date().toISOString(),
+      };
+    });
   },
 
-  // Guardar nuevo objeto en Supabase
   async addItem(
     item: Omit<StoredItem, 'id' | 'createdAt'>,
     roomNumber?: string,
     guestId?: string
   ): Promise<StoredItem> {
-    try {
-      const { data, error } = await supabase
-        .from('objetos')
-        .insert({
-          nombre: item.name,
-          categoria: item.category,
-          zona: item.zone,
-          instrucciones: item.notes || null,
-          habitacion: roomNumber || null,
-          huesped_id: guestId && !guestId.startsWith('guest_') ? guestId : null,
-        })
-        .select()
-        .single();
+    if (!guestId) throw new Error('Usuario no autenticado.');
 
-      if (!error && data) {
-        return {
-          id: String(data.id),
-          name: data.nombre,
-          category: data.categoria,
-          zone: data.zona as RoomZone,
-          notes: data.instrucciones || '',
-          createdAt: data.created_at,
-        };
-      }
-    } catch (err) {
-      console.warn('Error al insertar objeto en Supabase:', err);
+    const habitacionId = roomNumber ? await getHabitacionId(roomNumber) : undefined;
+    const reserva = await getReservaActiva(guestId, habitacionId || undefined);
+    if (!reserva) throw new Error('No se encontró una reserva activa para guardar el objeto.');
+
+    // 1. Insertar el objeto en 'objetos'
+    const { data: objetoData, error: objetoError } = await supabase
+      .from('objetos')
+      .insert({
+        nombre: item.name,
+        reserva_id: reserva.id,
+      })
+      .select()
+      .single();
+
+    if (objetoError) {
+      throw new Error(`Error al insertar en 'objetos': ${objetoError.message}`);
+    }
+
+    // 2. Guardar su ubicación e instrucciones en 'preferencias'
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.zone);
+
+    const { data: prefData, error: prefError } = await supabase
+      .from('preferencias')
+      .insert({
+        reserva_id: reserva.id,
+        objeto_id: objetoData.id,
+        localizacion_id: isUuid ? item.zone : null,
+        motivo: item.notes || null,
+        para_la_noche: false,
+      })
+      .select()
+      .single();
+
+    if (prefError) {
+      throw new Error(`Error al insertar en 'preferencias': ${prefError.message}`);
     }
 
     return {
-      ...item,
-      id: 'item_' + Date.now(),
-      createdAt: new Date().toISOString(),
+      id: objetoData.id,
+      name: objetoData.nombre,
+      category: item.category,
+      zone: (prefData.localizacion_id || item.zone) as RoomZone,
+      notes: prefData.motivo || '',
+      createdAt: prefData.actualizado_en || new Date().toISOString(),
     };
   },
 
-  // Eliminar objeto
-  async deleteItem(id: string): Promise<boolean> {
-    try {
-      const { error } = await supabase.from('objetos').delete().eq('id', id);
-      return !error;
-    } catch {
-      return false;
+  async deleteItem(id: string): Promise<void> {
+    await supabase.from('preferencias').delete().eq('objeto_id', id);
+    const { error } = await supabase.from('objetos').delete().eq('id', id);
+
+    if (error) {
+      throw new Error(`Error eliminando objeto: ${error.message}`);
     }
   },
 
-  // Mover objeto a nueva zona
-  async updateZone(id: string, newZone: RoomZone): Promise<boolean> {
-    try {
-      const { error } = await supabase
-        .from('objetos')
-        .update({ zona: newZone })
-        .eq('id', id);
-      return !error;
-    } catch {
-      return false;
+  async updateZone(id: string, newZone: RoomZone): Promise<void> {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(newZone);
+    if (!isUuid) {
+      throw new Error('La localización seleccionada no tiene un UUID válido en la tabla localizaciones.');
+    }
+
+    const { error } = await supabase
+      .from('preferencias')
+      .update({
+        localizacion_id: newZone,
+        actualizado_en: new Date().toISOString(),
+      })
+      .eq('objeto_id', id);
+
+    if (error) {
+      throw new Error(`Error reubicando objeto: ${error.message}`);
     }
   },
 };
