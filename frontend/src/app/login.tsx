@@ -165,12 +165,13 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.accent,
     letterSpacing: 4,
   },
   brandSubtitle: {
     fontSize: 12,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     textTransform: 'uppercase',
     color: COLORS.mutedText,
     marginTop: 4,
@@ -179,12 +180,13 @@ const styles = StyleSheet.create({
   },
   welcomeText: {
     fontSize: 20,
-    fontWeight: '700',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
     marginBottom: 6,
   },
   instructionText: {
     fontSize: 14,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
     lineHeight: 20,
     marginBottom: 20,
@@ -200,14 +202,14 @@ const styles = StyleSheet.create({
   errorText: {
     color: COLORS.danger,
     fontSize: 13,
-    fontWeight: '500',
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
   inputGroup: {
     marginBottom: 16,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
     marginBottom: 6,
   },
@@ -218,6 +220,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === 'web' ? 12 : 10,
     fontSize: 15,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.text,
     backgroundColor: '#FAFAFA',
   },
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
   infoBox: {
     marginTop: 22,
@@ -246,6 +249,7 @@ const styles = StyleSheet.create({
   },
   infoBoxText: {
     fontSize: 12,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
     lineHeight: 18,
     textAlign: 'center',
