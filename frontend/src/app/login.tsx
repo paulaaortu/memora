@@ -128,11 +128,14 @@ export default function LoginScreen() {
         </TouchableOpacity>
 
         <Pressable
+          style={{ marginTop: 18, alignItems: 'center', paddingVertical: 8 }}
           onPress={() => router.push('/admin/login')}
           accessibilityRole="button"
           accessibilityLabel="Acceso para administradores"
         >
-          <Text>Acceso administradores</Text>
+          <Text style={{ color: COLORS.mutedText, fontSize: 13, fontWeight: '600' }}>
+            Acceso administradores →
+          </Text>
         </Pressable>
       </View>
     </ScrollView>
