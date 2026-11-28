@@ -1,26 +1,39 @@
 import React, { useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
-import { COLORS } from '../constants/theme';
-import './login.css';
+
+const COLORS = {
+  background: '#F8F8F8',
+  text: '#4A2D28',
+  accent: '#BA0071',
+  card: '#FFFFFF',
+  border: '#E8DED8',
+  mutedText: '#876D68',
+  lightGray: '#F0ECE9',
+  danger: '#C62828',
+};
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { session, isLoading, login } = useAuth();
   const [reservationNumber, setReservationNumber] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (!isLoading && session) {
+    return <Redirect href="/" />;
+  }
 
   const handleLogin = async () => {
     const cleanReserva = reservationNumber.trim();
@@ -33,55 +46,50 @@ export default function LoginScreen() {
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(cleanEmail)) {
-      setError('Introduce un formato de correo válido (ej: usuario@hotel.com).');
+      setError('Introduce un formato de correo válido (ej: huesped@hotel.com).');
       return;
     }
 
     setError('');
-    setLoading(true);
+    setSubmitting(true);
 
     try {
-      const success = await login(cleanReserva, cleanEmail);
-      if (success) {
-        router.replace('/');
-      } else {
-        setError('No se pudo encontrar ninguna reserva activa con esos datos.');
-      }
+      await login(cleanReserva, cleanEmail);
+      router.replace('/');
     } catch (err: any) {
-      setError(err?.message || 'Error al validar tu reserva. Por favor intenta de nuevo.');
+      setError(err?.message || 'No se pudo validar tu reserva. Intenta de nuevo.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
     <ScrollView
       contentContainerStyle={styles.container}
-      className="login-container"
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.card} className="login-card">
-        <View style={styles.header} className="login-header">
-          <Text style={styles.brandTitle} className="login-brand-title">MÉMORA</Text>
-          <Text style={styles.brandSubtitle} className="login-brand-subtitle">Acceso a tu Estancia</Text>
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <Text style={styles.brandTitle}>MÉMORA</Text>
+          <Text style={styles.brandSubtitle}>Gestión de Objetos en tu Habitación</Text>
         </View>
 
-        <Text style={styles.welcomeText} className="login-welcome-text">Bienvenido a tu Habitación</Text>
-        <Text style={styles.instructionText} className="login-instruction-text">
-          Ingresa tu número de reserva y el correo con el que la realizaste para personalizar la ubicación de tus pertenencias.
+        <Text style={styles.welcomeText}>Acceso a tu Estancia</Text>
+        <Text style={styles.instructionText}>
+          Introduce tu número de reserva y tu correo electrónico para indicar dónde deseas que se
+          coloquen tus pertenencias en la habitación.
         </Text>
 
         {error ? (
-          <View style={styles.errorContainer} className="login-error-container">
-            <Text style={styles.errorText} className="login-error-text">⚠️ {error}</Text>
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
 
-        <View style={styles.inputGroup} className="login-input-group">
-          <Text style={styles.label} className="login-label">Número o Código de Reserva *</Text>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Número de Reserva *</Text>
           <TextInput
             style={styles.input}
-            className="login-input"
             value={reservationNumber}
             onChangeText={setReservationNumber}
             placeholder="Ej: R-2026-0040"
@@ -89,14 +97,12 @@ export default function LoginScreen() {
             autoCapitalize="characters"
             autoCorrect={false}
           />
-          <Text style={styles.helperText} className="login-helper-text">Lo encontrarás en el correo de confirmación de tu reserva</Text>
         </View>
 
-        <View style={styles.inputGroup} className="login-input-group">
-          <Text style={styles.label} className="login-label">Correo Electrónico *</Text>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Correo Electrónico *</Text>
           <TextInput
             style={styles.input}
-            className="login-input"
             value={email}
             onChangeText={setEmail}
             placeholder="ejemplo@hotel.com"
@@ -108,22 +114,22 @@ export default function LoginScreen() {
         </View>
 
         <TouchableOpacity
-          style={[styles.buttonPrimary, loading && styles.buttonDisabled]}
-          className={`login-button-primary ${loading ? 'login-button-disabled' : ''}`}
+          style={[styles.buttonPrimary, submitting && styles.buttonDisabled]}
           onPress={handleLogin}
-          activeOpacity={0.8}
-          disabled={loading}
+          activeOpacity={0.85}
+          disabled={submitting}
         >
-          {loading ? (
+          {submitting ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
-            <Text style={styles.buttonText} className="login-button-text">Acceder a mi Habitación</Text>
+            <Text style={styles.buttonText}>Acceder a mi Habitación</Text>
           )}
         </TouchableOpacity>
 
-        <View style={styles.infoBox} className="login-info-box">
-          <Text style={styles.infoBoxText} className="login-info-box-text">
-            🔒 No necesitas crear ninguna cuenta adicional ni recordar contraseñas. Tu estancia se valida directamente con tu reserva.
+        <View style={styles.infoBox}>
+          <Text style={styles.infoBoxText}>
+            No necesitas crear cuenta ni recordar contraseñas. Tu acceso se valida directamente con
+            tu reserva en Supabase.
           </Text>
         </View>
       </View>
@@ -144,14 +150,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 32,
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 440,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 16,
     elevation: 3,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   header: {
     alignItems: 'center',
@@ -169,6 +175,7 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
     marginTop: 4,
     letterSpacing: 1,
+    textAlign: 'center',
   },
   welcomeText: {
     fontSize: 20,
@@ -194,7 +201,6 @@ const styles = StyleSheet.create({
     color: COLORS.danger,
     fontSize: 13,
     fontWeight: '500',
-    lineHeight: 18,
   },
   inputGroup: {
     marginBottom: 16,
@@ -204,11 +210,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
     marginBottom: 6,
-  },
-  helperText: {
-    fontSize: 11,
-    color: COLORS.mutedText,
-    marginTop: 4,
   },
   input: {
     borderWidth: 1,
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 8,
   },
   buttonDisabled: {
     opacity: 0.7,
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   infoBox: {
-    marginTop: 24,
+    marginTop: 22,
     padding: 14,
     backgroundColor: COLORS.lightGray,
     borderRadius: 10,
