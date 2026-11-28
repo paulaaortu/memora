@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Pressable,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
@@ -126,12 +127,13 @@ export default function LoginScreen() {
           )}
         </TouchableOpacity>
 
-        <View style={styles.infoBox}>
-          <Text style={styles.infoBoxText}>
-            No necesitas crear cuenta ni recordar contraseñas. Tu acceso se valida directamente con
-            tu reserva en Supabase.
-          </Text>
-        </View>
+        <Pressable
+          onPress={() => router.push('/admin/login')}
+          accessibilityRole="button"
+          accessibilityLabel="Acceso para administradores"
+        >
+          <Text>Acceso administradores</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
