@@ -8,7 +8,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -47,7 +46,7 @@ interface TipoLocalizacion {
 interface Localizacion {
   id: string;
   habitacion_id: string;
-  tipo: string | null;
+  tipo?: string | null;
   nombre: string;
   descripcion_voz: string | null;
   nfc_uid: string | null;
@@ -65,7 +64,6 @@ interface Preferencia {
   reserva_id: string;
   objeto_id: string;
   localizacion_id: string;
-  para_la_noche: boolean;
   estado: string;
   localizacion_actual_id: string | null;
   motivo: string | null;
@@ -136,18 +134,7 @@ export default function UserHomeScreen() {
       const [locRes, objRes, prefRes] = await Promise.all([
         supabase
           .from('localizaciones')
-          .select(`
-            id,
-            habitacion_id,
-            tipo,
-            nombre,
-            descripcion_voz,
-            nfc_uid,
-            tipos_localizacion (
-              clave,
-              nombre
-            )
-          `)
+          .select('id, habitacion_id, nombre, descripcion_voz, nfc_uid')
           .eq('habitacion_id', session.habitacionId)
           .order('nombre', { ascending: true }),
         supabase
@@ -158,7 +145,7 @@ export default function UserHomeScreen() {
         supabase
           .from('preferencias')
           .select(
-            'id, reserva_id, objeto_id, localizacion_id, para_la_noche, estado, localizacion_actual_id, motivo, actualizado_en'
+            'id, reserva_id, objeto_id, localizacion_id, estado, localizacion_actual_id, motivo, actualizado_en'
           )
           .eq('reserva_id', session.reservaId),
       ]);
@@ -310,7 +297,6 @@ export default function UserHomeScreen() {
             reserva_id: session.reservaId,
             objeto_id: objetoId,
             localizacion_id: localizacion.id,
-            para_la_noche: false,
           })
           .select()
           .single();
@@ -323,37 +309,6 @@ export default function UserHomeScreen() {
     } finally {
       setSavingId(null);
       setSelectedObjeto(null);
-    }
-  };
-
-  const handleToggleNight = async (objeto: Objeto, nextValue: boolean) => {
-    const existing = prefByObjetoId.get(objeto.id);
-    if (!existing) {
-      handleOpenPicker(objeto);
-      return;
-    }
-
-    setSavingId(objeto.id);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase
-        .from('preferencias')
-        .update({
-          para_la_noche: nextValue,
-          actualizado_en: new Date().toISOString(),
-        })
-        .eq('id', existing.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      setPreferencias((prev) =>
-        prev.map((p) => (p.id === existing.id ? (data as Preferencia) : p))
-      );
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo actualizar la preferencia nocturna.');
-    } finally {
-      setSavingId(null);
     }
   };
 
@@ -690,19 +645,6 @@ export default function UserHomeScreen() {
                               </Text>
                             )}
                           </TouchableOpacity>
-
-                          {pref ? (
-                            <View style={styles.nightSwitchWrap}>
-                              <Text style={styles.nightLabel}>Para la noche</Text>
-                              <Switch
-                                value={pref.para_la_noche}
-                                onValueChange={(val) => handleToggleNight(obj, val)}
-                                trackColor={{ false: '#D8CFCB', true: '#E699C7' }}
-                                thumbColor={pref.para_la_noche ? COLORS.accent : '#FFFFFF'}
-                                disabled={isSaving}
-                              />
-                            </View>
-                          ) : null}
 
                           {pref ? (
                             <TouchableOpacity
@@ -1296,17 +1238,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-  },
-  nightSwitchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginLeft: 'auto',
-  },
-  nightLabel: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
   },
   iconActionBtn: {
     paddingHorizontal: 10,

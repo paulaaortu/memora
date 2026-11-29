@@ -11,6 +11,7 @@ export default function AdminLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'Panel Administrador' }} />
       <Stack.Screen name="login" options={{ title: 'Acceso Administrador' }} />
+      <Stack.Screen name="habitacion/[reservaId]" options={{ title: 'Preferencias de la habitación' }} />
     </Stack>
   );
 }
