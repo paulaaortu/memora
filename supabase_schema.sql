@@ -1,5 +1,5 @@
 -- ============================================================
--- ESQUEMA DE BASE DE DATOS PARA MÉMORA EN SUPABASE
+-- ESQUEMA DE BASE DE DATOS PARA MEMORA EN SUPABASE
 -- Ejecutar en: Supabase Dashboard -> SQL Editor -> New Query
 -- ============================================================
 

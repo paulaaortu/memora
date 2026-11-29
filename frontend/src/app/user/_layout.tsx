@@ -9,7 +9,7 @@ export default function UserLayout() {
         contentStyle: { backgroundColor: '#F8F8F8' },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Mémora - Mis Objetos' }} />
+      <Stack.Screen name="index" options={{ title: 'memora - Mis Objetos' }} />
     </Stack>
   );
 }

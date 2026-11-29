@@ -11,11 +11,11 @@ import {
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { Redirect } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../services/supabase';
 
@@ -26,32 +26,25 @@ const COLORS = {
   accentSoft: '#FDF2F8',
   card: '#FFFFFF',
   border: '#E8DED8',
-  mutedText: '#876D68',
+  mutedText: '#5E433E',
   lightGray: '#F0ECE9',
   danger: '#C62828',
   dangerSoft: '#FFEBEE',
   success: '#2E7D32',
   successSoft: '#E8F5E9',
-  warning: '#B26A00',
+  warning: '#8A4F00',
   warningSoft: '#FFF8E1',
 };
 
 const ROOM_IMAGE = require('../../../assets/images/habitacion.jpg');
 const BATHROOM_IMAGE = require('../../../assets/images/bano.jpg');
 
-interface TipoLocalizacion {
-  clave: string;
-  nombre: string;
-}
-
 interface Localizacion {
   id: string;
   habitacion_id: string;
-  tipo: string | null;
   nombre: string;
   descripcion_voz: string | null;
   nfc_uid: string | null;
-  tipos_localizacion?: TipoLocalizacion | TipoLocalizacion[] | null;
 }
 
 interface Objeto {
@@ -65,7 +58,6 @@ interface Preferencia {
   reserva_id: string;
   objeto_id: string;
   localizacion_id: string;
-  para_la_noche: boolean;
   estado: string;
   localizacion_actual_id: string | null;
   motivo: string | null;
@@ -75,10 +67,7 @@ interface Preferencia {
 type ZoneFilter = 'todas' | 'habitacion' | 'bano';
 
 function isBathroomLocation(loc: Localizacion): boolean {
-  const tipoRel = Array.isArray(loc.tipos_localizacion)
-    ? loc.tipos_localizacion[0]
-    : loc.tipos_localizacion;
-  const text = `${loc.tipo ?? ''} ${tipoRel?.clave ?? ''} ${tipoRel?.nombre ?? ''} ${loc.nombre}`
+  const text = `${loc.nombre} ${loc.descripcion_voz ?? ''}`
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
@@ -92,11 +81,6 @@ function isBathroomLocation(loc: Localizacion): boolean {
 }
 
 function getTipoLabel(loc: Localizacion): string {
-  const tipoRel = Array.isArray(loc.tipos_localizacion)
-    ? loc.tipos_localizacion[0]
-    : loc.tipos_localizacion;
-  if (tipoRel?.nombre) return tipoRel.nombre;
-  if (loc.tipo) return loc.tipo;
   return isBathroomLocation(loc) ? 'Baño' : 'Habitación';
 }
 
@@ -127,7 +111,33 @@ export default function UserHomeScreen() {
   const [pickerVisible, setPickerVisible] = useState(false);
   const [selectedObjeto, setSelectedObjeto] = useState<Objeto | null>(null);
   const [pickerZone, setPickerZone] = useState<ZoneFilter>('todas');
+  const [enlargedImage, setEnlargedImage] = useState<{ title: string; source: any } | null>(null);
+  useEffect(() => {
+    if (!session?.reservaId) return;
 
+    const channel = supabase
+      .channel(`preferencias-${session.reservaId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'preferencias',
+          filter: `reserva_id=eq.${session.reservaId}`,
+        },
+        (payload) => {
+          console.log('Cambio recibido:', payload);
+
+          // Volver a consultar los datos para actualizar la pantalla
+          fetchData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session?.reservaId]);
   const fetchData = useCallback(async () => {
     if (!session) return;
 
@@ -136,18 +146,7 @@ export default function UserHomeScreen() {
       const [locRes, objRes, prefRes] = await Promise.all([
         supabase
           .from('localizaciones')
-          .select(`
-            id,
-            habitacion_id,
-            tipo,
-            nombre,
-            descripcion_voz,
-            nfc_uid,
-            tipos_localizacion (
-              clave,
-              nombre
-            )
-          `)
+          .select('id, habitacion_id, nombre, descripcion_voz, nfc_uid')
           .eq('habitacion_id', session.habitacionId)
           .order('nombre', { ascending: true }),
         supabase
@@ -158,7 +157,7 @@ export default function UserHomeScreen() {
         supabase
           .from('preferencias')
           .select(
-            'id, reserva_id, objeto_id, localizacion_id, para_la_noche, estado, localizacion_actual_id, motivo, actualizado_en'
+            'id, reserva_id, objeto_id, localizacion_id, estado, localizacion_actual_id, motivo, actualizado_en'
           )
           .eq('reserva_id', session.reservaId),
       ]);
@@ -310,7 +309,6 @@ export default function UserHomeScreen() {
             reserva_id: session.reservaId,
             objeto_id: objetoId,
             localizacion_id: localizacion.id,
-            para_la_noche: false,
           })
           .select()
           .single();
@@ -323,37 +321,6 @@ export default function UserHomeScreen() {
     } finally {
       setSavingId(null);
       setSelectedObjeto(null);
-    }
-  };
-
-  const handleToggleNight = async (objeto: Objeto, nextValue: boolean) => {
-    const existing = prefByObjetoId.get(objeto.id);
-    if (!existing) {
-      handleOpenPicker(objeto);
-      return;
-    }
-
-    setSavingId(objeto.id);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await supabase
-        .from('preferencias')
-        .update({
-          para_la_noche: nextValue,
-          actualizado_en: new Date().toISOString(),
-        })
-        .eq('id', existing.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      setPreferencias((prev) =>
-        prev.map((p) => (p.id === existing.id ? (data as Preferencia) : p))
-      );
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo actualizar la preferencia nocturna.');
-    } finally {
-      setSavingId(null);
     }
   };
 
@@ -439,15 +406,20 @@ export default function UserHomeScreen() {
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
           <View>
-            <Text style={styles.brand}>MÉMORA</Text>
+            <Text style={styles.brand}>MEMORA</Text>
             <Text style={styles.roomBadge}>
               Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.logoutBtn} onPress={logout} activeOpacity={0.85}>
+          <Pressable
+            style={({ pressed }) => [styles.logoutBtn, pressed && styles.pressed]}
+            onPress={logout}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar sesión"
+          >
             <Text style={styles.logoutText}>Cerrar Sesión</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -465,334 +437,354 @@ export default function UserHomeScreen() {
         }
       >
         <View style={styles.pageContainer}>
-          {/* Encabezado */}
-          <View style={styles.introSection}>
-            <Text style={styles.pageTitle}>Organiza tus pertenencias</Text>
-            <Text style={styles.pageSubtitle}>
-              Explora los espacios de tu habitación y del baño y elige dónde quieres que se coloque
-              cada objeto durante tu estancia ({session.entrada} — {session.salida}).
-            </Text>
-          </View>
-
           {errorMsg ? (
-            <View style={styles.errorBanner}>
+            <View
+              style={styles.errorBanner}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.errorBannerText}>{errorMsg}</Text>
-              <TouchableOpacity onPress={fetchData} style={styles.retryBtn}>
+              <Pressable
+                onPress={fetchData}
+                style={({ pressed }) => [styles.retryBtn, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Reintentar carga de datos"
+              >
                 <Text style={styles.retryText}>Reintentar</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ) : null}
 
-          {/* Fotos de Habitación y Baño */}
-          <Text style={styles.sectionTitle}>Espacios de tu estancia</Text>
-          <View style={[styles.photosGrid, isWide && styles.photosGridWide]}>
-            <Pressable
-              style={[
-                styles.photoCard,
-                isWide && styles.photoCardWide,
-                zoneFilter === 'habitacion' && styles.photoCardActive,
-              ]}
-              onPress={() =>
-                setZoneFilter((prev) => (prev === 'habitacion' ? 'todas' : 'habitacion'))
-              }
-            >
-              <Image source={ROOM_IMAGE} style={styles.photoImage} resizeMode="cover" />
-              <View style={styles.photoOverlay}>
-                <View style={styles.photoHeaderRow}>
-                  <Text style={styles.photoTitle}>Habitación</Text>
-                  <View style={styles.photoPill}>
-                    <Text style={styles.photoPillText}>
-                      {roomLocations.length} zonas · {assignedCountByZone.room} objetos
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.photoHint}>
-                  {zoneFilter === 'habitacion'
-                    ? 'Mostrando habitación (toca para ver todo)'
-                    : 'Toca para filtrar zonas de la habitación'}
-                </Text>
-              </View>
-            </Pressable>
-
-            <Pressable
-              style={[
-                styles.photoCard,
-                isWide && styles.photoCardWide,
-                zoneFilter === 'bano' && styles.photoCardActive,
-              ]}
-              onPress={() => setZoneFilter((prev) => (prev === 'bano' ? 'todas' : 'bano'))}
-            >
-              <Image source={BATHROOM_IMAGE} style={styles.photoImage} resizeMode="cover" />
-              <View style={styles.photoOverlay}>
-                <View style={styles.photoHeaderRow}>
-                  <Text style={styles.photoTitle}>Baño</Text>
-                  <View style={styles.photoPill}>
-                    <Text style={styles.photoPillText}>
-                      {bathroomLocations.length} zonas · {assignedCountByZone.bathroom} objetos
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.photoHint}>
-                  {zoneFilter === 'bano'
-                    ? 'Mostrando baño (toca para ver todo)'
-                    : 'Toca para filtrar zonas del baño'}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-
-          {/* Filtro rápido */}
-          <View style={styles.filterRow}>
-            {(
-              [
-                { key: 'todas', label: `Todas (${localizaciones.length})` },
-                { key: 'habitacion', label: `Habitación (${roomLocations.length})` },
-                { key: 'bano', label: `Baño (${bathroomLocations.length})` },
-              ] as const
-            ).map((tab) => {
-              const active = zoneFilter === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  style={[styles.filterChip, active && styles.filterChipActive]}
-                  onPress={() => setZoneFilter(tab.key)}
-                  activeOpacity={0.8}
+          <View style={[styles.desktopLayout, isWide && styles.desktopLayoutWide]}>
+            {/* Fotos de Habitación y Baño (derecha en portátil) */}
+            <View style={isWide ? styles.desktopRightCol : undefined}>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Espacios
+              </Text>
+              <View style={styles.photosGrid}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.photoCard,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => setEnlargedImage({ title: 'Habitación', source: ROOM_IMAGE })}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ampliar fotografía de la habitación"
                 >
-                  <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {loadingData ? (
-            <View style={styles.loadingCard}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
-              <Text style={styles.loadingText}>Cargando objetos y localizaciones...</Text>
-            </View>
-          ) : (
-            <View style={[styles.mainColumns, isWide && styles.mainColumnsWide]}>
-              {/* Columna de Objetos */}
-              <View style={[styles.column, isWide && styles.columnMain]}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Tus Objetos ({filteredObjetos.length})</Text>
-                </View>
-
-                {/* Añadir nuevo objeto */}
-                <View style={styles.addObjectCard}>
-                  <TextInput
-                    style={styles.addInput}
-                    value={newObjectName}
-                    onChangeText={setNewObjectName}
-                    placeholder="Añadir objeto personal (ej: Gafas, Cargador...)"
-                    placeholderTextColor={COLORS.mutedText}
-                    onSubmitEditing={handleAddObject}
-                    returnKeyType="done"
+                  <Image
+                    source={ROOM_IMAGE}
+                    style={styles.photoImage}
+                    resizeMode="cover"
+                    accessible={true}
+                    accessibilityLabel="Fotografía de la habitación"
                   />
-                  <TouchableOpacity
-                    style={[
-                      styles.addBtn,
-                      (!newObjectName.trim() || addingObject) && styles.btnDisabled,
-                    ]}
-                    onPress={handleAddObject}
-                    disabled={!newObjectName.trim() || addingObject}
-                    activeOpacity={0.85}
-                  >
-                    {addingObject ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.addBtnText}>+ Añadir</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                {filteredObjetos.length === 0 ? (
-                  <View style={styles.emptyCard}>
-                    <Text style={styles.emptyTitle}>No hay objetos registrados</Text>
-                    <Text style={styles.emptySubtitle}>
-                      Añade un objeto arriba para indicar dónde prefieres guardarlo.
-                    </Text>
+                  <View style={styles.photoOverlay}>
+                    <Text style={styles.photoTitle}>Habitación</Text>
                   </View>
-                ) : (
-                  filteredObjetos.map((obj) => {
-                    const pref = prefByObjetoId.get(obj.id);
-                    const assignedLoc = pref ? locMap.get(pref.localizacion_id) : undefined;
-                    const isSaving = savingId === obj.id;
-                    const isCustom = obj.reserva_id === session.reservaId;
+                </Pressable>
 
-                    return (
-                      <View key={obj.id} style={styles.objectCard}>
-                        <View style={styles.objectTopRow}>
-                          <View style={styles.objectTitleWrap}>
-                            <Text style={styles.objectName}>{obj.nombre}</Text>
-                            {isCustom ? (
-                              <View style={styles.customTag}>
-                                <Text style={styles.customTagText}>Personal</Text>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.photoCard,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => setEnlargedImage({ title: 'Baño', source: BATHROOM_IMAGE })}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ampliar fotografía del baño"
+                >
+                  <Image
+                    source={BATHROOM_IMAGE}
+                    style={styles.photoImage}
+                    resizeMode="cover"
+                    accessible={true}
+                    accessibilityLabel="Fotografía del baño"
+                  />
+                  <View style={styles.photoOverlay}>
+                    <Text style={styles.photoTitle}>Baño</Text>
+                  </View>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Objetos y Localizaciones (izquierda en portátil) */}
+            <View style={isWide ? styles.desktopLeftCol : undefined}>
+              {/* Encabezado */}
+              <View style={styles.introSection}>
+                <Text style={styles.pageTitle} accessibilityRole="header">
+                  Organiza tus pertenencias
+                </Text>
+                <Text style={styles.pageSubtitle}>
+                  Estancia:   {new Date(session.entrada).toLocaleDateString()} — {new Date(session.salida).toLocaleDateString()}.
+                </Text>
+              </View>
+
+              {/* Filtro rápido */}
+              <View style={styles.filterRow} accessibilityRole="tablist">
+                {(
+                  [
+                    { key: 'todas', label: `Todas (${localizaciones.length})` },
+                    { key: 'habitacion', label: `Habitación (${roomLocations.length})` },
+                    { key: 'bano', label: `Baño (${bathroomLocations.length})` },
+                  ] as const
+                ).map((tab) => {
+                  const active = zoneFilter === tab.key;
+                  return (
+                    <Pressable
+                      key={tab.key}
+                      style={({ pressed }) => [
+                        styles.filterChip,
+                        active && styles.filterChipActive,
+                        pressed && styles.pressed,
+                      ]}
+                      onPress={() => setZoneFilter(tab.key)}
+                      accessibilityRole="tab"
+                      accessibilityLabel={`Filtrar por ${tab.label}`}
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                        {tab.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {loadingData ? (
+                <View style={styles.loadingCard}>
+                  <ActivityIndicator size="large" color={COLORS.accent} />
+                  <Text style={styles.loadingText}>Cargando objetos y localizaciones...</Text>
+                </View>
+              ) : (
+                <View style={[styles.mainColumns, isWide && styles.mainColumnsWide]}>
+                  {/* Columna de Objetos */}
+                  <View style={[styles.column, isWide && styles.columnMain]}>
+                    <View style={styles.sectionHeaderRow}>
+                      <Text style={styles.sectionTitle} accessibilityRole="header">
+                        Tus Objetos ({filteredObjetos.length})
+                      </Text>
+                    </View>
+
+                    {/* Añadir nuevo objeto */}
+                    <View style={styles.addObjectCard}>
+                      <TextInput
+                        style={styles.addInput}
+                        value={newObjectName}
+                        onChangeText={setNewObjectName}
+                        placeholder="Añadir objeto personal (ej: Gafas, Cargador...)"
+                        placeholderTextColor={COLORS.mutedText}
+                        onSubmitEditing={handleAddObject}
+                        returnKeyType="done"
+                        accessibilityLabel="Nombre del nuevo objeto personal"
+                        accessibilityHint="Escribe el nombre de un objeto para añadirlo a tu lista"
+                      />
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.addBtn,
+                          (!newObjectName.trim() || addingObject) && styles.btnDisabled,
+                          pressed && styles.pressed,
+                        ]}
+                        onPress={handleAddObject}
+                        disabled={!newObjectName.trim() || addingObject}
+                        accessibilityRole="button"
+                        accessibilityLabel="Añadir objeto personal"
+                        accessibilityState={{ disabled: !newObjectName.trim() || addingObject }}
+                      >
+                        {addingObject ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <Text style={styles.addBtnText}>+ Añadir</Text>
+                        )}
+                      </Pressable>
+                    </View>
+
+                    {filteredObjetos.length === 0 ? (
+                      <View style={styles.emptyCard}>
+                        <Text style={styles.emptyTitle}>No hay objetos registrados</Text>
+                        <Text style={styles.emptySubtitle}>
+                          Añade un objeto arriba para indicar dónde prefieres guardarlo.
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={[styles.objectsGrid, isWide && styles.objectsGridWide]}>
+                        {filteredObjetos.map((obj) => {
+                          const pref = prefByObjetoId.get(obj.id);
+                          const assignedLoc = pref ? locMap.get(pref.localizacion_id) : undefined;
+                          const currentLoc = pref?.localizacion_actual_id
+                            ? locMap.get(pref.localizacion_actual_id)
+                            : undefined;
+                          const isSaving = savingId === obj.id;
+                          const isCustom = obj.reserva_id === session.reservaId;
+
+                          return (
+                            <View
+                              key={obj.id}
+                              style={[styles.objectCard, isWide && styles.objectCardGrid]}
+                            >
+                              <View style={styles.cardBody}>
+                                <View style={styles.objectTopRow}>
+                                  <View style={styles.objectTitleWrap}>
+                                    <Text style={styles.objectName}>{obj.nombre}</Text>
+                                    {isCustom ? (
+                                      <View style={styles.customTag}>
+                                        <Text style={styles.customTagText}>Personal</Text>
+                                      </View>
+                                    ) : null}
+                                  </View>
+
+                                  {pref ? (
+                                    (() => {
+                                      const estadoNorm = pref.estado
+                                        .toLowerCase()
+                                        .replace(/_/g, ' ')
+                                        .trim();
+                                      const isEnSitio = estadoNorm === 'en sitio';
+                                      const isFueraOMovido =
+                                        estadoNorm.includes('movido') || estadoNorm.includes('fuera');
+                                      return (
+                                        <View
+                                          style={[
+                                            styles.estadoBadge,
+                                            isEnSitio && styles.estadoBadgeSuccess,
+                                            isFueraOMovido && styles.estadoBadgeDanger,
+                                          ]}
+                                        >
+                                          {isEnSitio ? (
+                                            <MaterialIcons
+                                              name="check-circle"
+                                              size={14}
+                                              color={COLORS.success}
+                                            />
+                                          ) : isFueraOMovido ? (
+                                            <MaterialIcons
+                                              name="error-outline"
+                                              size={14}
+                                              color={COLORS.danger}
+                                              style={{ margin: 1 }}
+                                            />
+                                          ) : null}
+                                          <Text
+                                            style={[
+                                              styles.estadoBadgeText,
+                                              isEnSitio && styles.estadoBadgeTextSuccess,
+                                              isFueraOMovido && styles.estadoBadgeTextDanger,
+                                            ]}
+                                          >
+                                            {formatEstadoLabel(pref.estado)}
+                                          </Text>
+                                        </View>
+                                      );
+                                    })()
+                                  ) : (
+                                    <View style={styles.unassignedBadge}>
+                                      <Text style={styles.unassignedBadgeText}>Sin asignar</Text>
+                                    </View>
+                                  )}
+                                </View>
+
+                                <View style={styles.cardDivider} />
+
+                                <View style={styles.cardCenter}>
+                                  <View style={styles.locationRow}>
+                                    <MaterialIcons
+                                      name="location-on"
+                                      size={18}
+                                      color={COLORS.mutedText}
+                                    />
+                                    <View style={styles.locationTextWrap}>
+                                      {assignedLoc ? (
+                                        <Text style={styles.assignedName}>{assignedLoc.nombre}</Text>
+                                      ) : (
+                                        <Text style={styles.noLocationText}>Sin ubicación elegida</Text>
+                                      )}
+                                    </View>
+                                  </View>
+
+                                  {currentLoc ? (
+                                    <View style={styles.locationRow}>
+
+                                      <View style={styles.locationTextWrap}>
+                                        <Text style={styles.assignedLabel}>Localizacion actualizada</Text>
+                                        <Text style={styles.assignedName}>{currentLoc.nombre}</Text>
+                                      </View>
+                                      {pref?.motivo ? (
+                                        <Text style={styles.motivoText}>Motivo: {pref.motivo}</Text>
+                                      ) : null}
+                                    </View>
+                                  ) : null}
+                                </View>
                               </View>
-                            ) : null}
-                          </View>
 
-                          {pref ? (
-                            <View style={styles.estadoBadge}>
-                              <Text style={styles.estadoBadgeText}>
-                                {formatEstadoLabel(pref.estado)}
-                              </Text>
-                            </View>
-                          ) : (
-                            <View style={styles.unassignedBadge}>
-                              <Text style={styles.unassignedBadgeText}>Sin asignar</Text>
-                            </View>
-                          )}
-                        </View>
+                              <View style={styles.cardDivider} />
 
-                        {/* Localización actual */}
-                        <View style={styles.locationBox}>
-                          {assignedLoc ? (
-                            <View style={styles.assignedRow}>
-                              <View style={{ flex: 1 }}>
-                                <Text style={styles.assignedLabel}>
-                                  {isBathroomLocation(assignedLoc) ? 'Baño' : 'Habitación'} ·{' '}
-                                  {getTipoLabel(assignedLoc)}
-                                </Text>
-                                <Text style={styles.assignedName}>{assignedLoc.nombre}</Text>
-                                {assignedLoc.descripcion_voz ? (
-                                  <Text style={styles.assignedDesc}>
-                                    {assignedLoc.descripcion_voz}
-                                  </Text>
+                              {/* Acciones */}
+                              <View style={styles.objectActionsRow}>
+                                <Pressable
+                                  style={({ pressed }) => [
+                                    styles.chooseLocationBtn,
+                                    pressed && styles.pressed,
+                                  ]}
+                                  onPress={() => handleOpenPicker(obj)}
+                                  disabled={isSaving}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`${assignedLoc ? 'Cambiar' : 'Elegir'} ubicación para ${obj.nombre}`}
+                                  accessibilityState={{ disabled: isSaving }}
+                                >
+                                  {isSaving ? (
+                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                  ) : (
+                                    <Text style={styles.chooseLocationBtnText}>
+                                      {assignedLoc ? 'Cambiar ubicación' : 'Elegir ubicación'}
+                                    </Text>
+                                  )}
+                                </Pressable>
+
+                                {pref ? (
+                                  <Pressable
+                                    style={({ pressed }) => [
+                                      styles.iconActionBtn,
+                                      pressed && styles.pressed,
+                                    ]}
+                                    onPress={() => handleClearPreference(obj)}
+                                    disabled={isSaving}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Quitar localización de ${obj.nombre}`}
+                                    accessibilityState={{ disabled: isSaving }}
+                                  >
+                                    <MaterialIcons
+                                      name="delete-outline"
+                                      size={17}
+                                      color={COLORS.text}
+                                    />
+                                  </Pressable>
+                                ) : null}
+
+                                {isCustom ? (
+                                  <Pressable
+                                    style={({ pressed }) => [
+                                      styles.iconActionBtn,
+                                      styles.deleteBtn,
+                                      pressed && styles.pressed,
+                                    ]}
+                                    onPress={() => handleDeleteCustomObject(obj)}
+                                    disabled={isSaving}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Eliminar objeto ${obj.nombre}`}
+                                    accessibilityState={{ disabled: isSaving }}
+                                  >
+                                    <Text style={styles.deleteBtnText}>Eliminar</Text>
+                                  </Pressable>
                                 ) : null}
                               </View>
                             </View>
-                          ) : (
-                            <Text style={styles.noLocationText}>
-                              Aún no has elegido dónde colocar este objeto.
-                            </Text>
-                          )}
-                        </View>
-
-                        {pref?.motivo ? (
-                          <Text style={styles.motivoText}>Nota: {pref.motivo}</Text>
-                        ) : null}
-
-                        {/* Acciones */}
-                        <View style={styles.objectActionsRow}>
-                          <TouchableOpacity
-                            style={styles.chooseLocationBtn}
-                            onPress={() => handleOpenPicker(obj)}
-                            disabled={isSaving}
-                            activeOpacity={0.85}
-                          >
-                            {isSaving ? (
-                              <ActivityIndicator size="small" color="#FFFFFF" />
-                            ) : (
-                              <Text style={styles.chooseLocationBtnText}>
-                                {assignedLoc ? 'Cambiar localización' : 'Elegir localización'}
-                              </Text>
-                            )}
-                          </TouchableOpacity>
-
-                          {pref ? (
-                            <View style={styles.nightSwitchWrap}>
-                              <Text style={styles.nightLabel}>Para la noche</Text>
-                              <Switch
-                                value={pref.para_la_noche}
-                                onValueChange={(val) => handleToggleNight(obj, val)}
-                                trackColor={{ false: '#D8CFCB', true: '#E699C7' }}
-                                thumbColor={pref.para_la_noche ? COLORS.accent : '#FFFFFF'}
-                                disabled={isSaving}
-                              />
-                            </View>
-                          ) : null}
-
-                          {pref ? (
-                            <TouchableOpacity
-                              style={styles.iconActionBtn}
-                              onPress={() => handleClearPreference(obj)}
-                              disabled={isSaving}
-                            >
-                              <Text style={styles.iconActionText}>Quitar</Text>
-                            </TouchableOpacity>
-                          ) : null}
-
-                          {isCustom ? (
-                            <TouchableOpacity
-                              style={[styles.iconActionBtn, styles.deleteBtn]}
-                              onPress={() => handleDeleteCustomObject(obj)}
-                              disabled={isSaving}
-                            >
-                              <Text style={styles.deleteBtnText}>Eliminar</Text>
-                            </TouchableOpacity>
-                          ) : null}
-                        </View>
+                          );
+                        })}
                       </View>
-                    );
-                  })
-                )}
-              </View>
-
-              {/* Columna de Localizaciones disponibles */}
-              <View style={[styles.column, isWide && styles.columnSide]}>
-                <Text style={styles.sectionTitle}>
-                  Localizaciones disponibles ({visibleLocations.length})
-                </Text>
-
-                {visibleLocations.length === 0 ? (
-                  <View style={styles.emptyCard}>
-                    <Text style={styles.emptyTitle}>Sin localizaciones</Text>
-                    <Text style={styles.emptySubtitle}>
-                      No hay localizaciones configuradas en esta zona para la habitación{' '}
-                      {session.habitacionNumero}.
-                    </Text>
+                    )}
                   </View>
-                ) : (
-                  visibleLocations.map((loc) => {
-                    const placedObjects = objectsByLocationId.get(loc.id) || [];
-                    const isBath = isBathroomLocation(loc);
-
-                    return (
-                      <View key={loc.id} style={styles.locCard}>
-                        <View style={styles.locHeader}>
-                          <Text style={styles.locName}>{loc.nombre}</Text>
-                          <View
-                            style={[
-                              styles.zoneTag,
-                              isBath ? styles.zoneTagBath : styles.zoneTagRoom,
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.zoneTagText,
-                                isBath ? styles.zoneTagTextBath : styles.zoneTagTextRoom,
-                              ]}
-                            >
-                              {isBath ? 'Baño' : 'Habitación'}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <Text style={styles.locType}>{getTipoLabel(loc)}</Text>
-                        {loc.descripcion_voz ? (
-                          <Text style={styles.locDesc}>{loc.descripcion_voz}</Text>
-                        ) : null}
-
-                        {placedObjects.length > 0 ? (
-                          <View style={styles.placedList}>
-                            {placedObjects.map((o) => (
-                              <View key={o.id} style={styles.placedChip}>
-                                <Text style={styles.placedChipText}>{o.nombre}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        ) : (
-                          <Text style={styles.locEmpty}>Sin objetos asignados</Text>
-                        )}
-                      </View>
-                    );
-                  })
-                )}
-              </View>
+                </View>
+              )}
             </View>
-          )}
+          </View>
         </View>
       </ScrollView>
 
@@ -803,22 +795,26 @@ export default function UserHomeScreen() {
         animationType="fade"
         onRequestClose={() => setPickerVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <View style={styles.modalBackdrop} accessibilityViewIsModal={true}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.modalTitle}>¿Dónde quieres colocarlo?</Text>
+                <Text style={styles.modalTitle} accessibilityRole="header">
+                  ¿Dónde quieres colocarlo?
+                </Text>
                 <Text style={styles.modalSubtitle}>{selectedObjeto?.nombre}</Text>
               </View>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setPickerVisible(false)}
-                style={styles.modalCloseBtn}
+                style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar selector de localización"
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
 
-            <View style={styles.modalFilterRow}>
+            <View style={styles.modalFilterRow} accessibilityRole="tablist">
               {(
                 [
                   { key: 'todas', label: 'Todas' },
@@ -828,15 +824,22 @@ export default function UserHomeScreen() {
               ).map((tab) => {
                 const active = pickerZone === tab.key;
                 return (
-                  <TouchableOpacity
+                  <Pressable
                     key={tab.key}
-                    style={[styles.filterChip, active && styles.filterChipActive]}
+                    style={({ pressed }) => [
+                      styles.filterChip,
+                      active && styles.filterChipActive,
+                      pressed && styles.pressed,
+                    ]}
                     onPress={() => setPickerZone(tab.key)}
+                    accessibilityRole="tab"
+                    accessibilityLabel={`Filtrar por ${tab.label}`}
+                    accessibilityState={{ selected: active }}
                   >
                     <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
                       {tab.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 );
               })}
             </View>
@@ -855,17 +858,23 @@ export default function UserHomeScreen() {
                   const isBath = isBathroomLocation(loc);
 
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={loc.id}
-                      style={[styles.modalLocItem, isSelected && styles.modalLocItemSelected]}
+                      style={({ pressed }) => [
+                        styles.modalLocItem,
+                        isSelected && styles.modalLocItemSelected,
+                        pressed && styles.pressed,
+                      ]}
                       onPress={() => handleSelectLocation(loc)}
-                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? 'Baño' : 'Habitación'}${isSelected ? ', seleccionada actualmente' : ''}`}
+                      accessibilityState={{ selected: isSelected }}
                     >
                       <View style={{ flex: 1 }}>
                         <View style={styles.modalLocTop}>
                           <Text style={styles.modalLocName}>{loc.nombre}</Text>
                           <Text style={styles.modalLocZone}>
-                            {isBath ? 'Baño' : 'Habitación'} · {getTipoLabel(loc)}
+                            {isBath ? 'Baño' : 'Habitación'}
                           </Text>
                         </View>
                         {loc.descripcion_voz ? (
@@ -877,11 +886,46 @@ export default function UserHomeScreen() {
                       ) : (
                         <Text style={styles.selectArrow}>Elegir →</Text>
                       )}
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })
               )}
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal para ampliar foto */}
+      <Modal
+        visible={!!enlargedImage}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEnlargedImage(null)}
+      >
+        <View style={styles.lightboxBackdrop} accessibilityViewIsModal={true}>
+          <View style={styles.lightboxCard}>
+            <View style={styles.lightboxHeader}>
+              <Text style={styles.modalTitle} accessibilityRole="header">
+                {enlargedImage?.title}
+              </Text>
+              <Pressable
+                onPress={() => setEnlargedImage(null)}
+                style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar imagen ampliada"
+              >
+                <Text style={styles.modalCloseText}>Cerrar</Text>
+              </Pressable>
+            </View>
+            {enlargedImage ? (
+              <Image
+                source={enlargedImage.source}
+                style={styles.lightboxImage}
+                resizeMode="contain"
+                accessible={true}
+                accessibilityLabel={`Fotografía ampliada de ${enlargedImage.title}`}
+              />
+            ) : null}
           </View>
         </View>
       </Modal>
@@ -893,6 +937,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  pressed: {
+    opacity: 0.78,
   },
   center: {
     flex: 1,
@@ -911,12 +958,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
   },
   topBarInner: {
     width: '100%',
-    maxWidth: 1120,
+    maxWidth: 1280,
     alignSelf: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -949,28 +996,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingVertical: 24,
+    paddingHorizontal: 10,
+    paddingVertical: 14,
   },
   pageContainer: {
     width: '100%',
-    maxWidth: 1120,
+    maxWidth: 1280,
     alignSelf: 'center',
   },
   introSection: {
-    marginBottom: 20,
+    marginBottom: 12,
   },
   pageTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   pageSubtitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
-    lineHeight: 22,
+    lineHeight: 20,
   },
   errorBanner: {
     backgroundColor: COLORS.dangerSoft,
@@ -1002,19 +1049,34 @@ const styles = StyleSheet.create({
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  desktopLayout: {
+    width: '100%',
+    gap: 20,
+  },
+  desktopLayoutWide: {
+    flexDirection: 'row-reverse',
+    alignItems: 'flex-start',
+    gap: 32,
+  },
+  desktopLeftCol: {
+    flex: 1.5,
+  },
+  desktopRightCol: {
+    flex: 1,
+  },
   photosGrid: {
-    gap: 16,
-    marginBottom: 16,
+    gap: 12,
+    marginBottom: 10,
   },
   photosGridWide: {
     flexDirection: 'row',
@@ -1034,11 +1096,11 @@ const styles = StyleSheet.create({
   },
   photoImage: {
     width: '100%',
-    height: 210,
+    height: 175,
     backgroundColor: COLORS.lightGray,
   },
   photoOverlay: {
-    padding: 14,
+    padding: 12,
     backgroundColor: COLORS.card,
   },
   photoHeaderRow: {
@@ -1054,7 +1116,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   photoPill: {
-    backgroundColor: COLORS.accentSoft,
+    backgroundColor: COLORS.lightGray,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
@@ -1062,7 +1124,7 @@ const styles = StyleSheet.create({
   photoPillText: {
     fontSize: 12,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
+    color: COLORS.text,
   },
   photoHint: {
     fontSize: 12,
@@ -1073,7 +1135,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 22,
+    marginBottom: 14,
   },
   filterChip: {
     paddingHorizontal: 14,
@@ -1084,8 +1146,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   filterChipActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
+    backgroundColor: COLORS.text,
+    borderColor: COLORS.text,
   },
   filterChipText: {
     fontSize: 13,
@@ -1121,10 +1183,10 @@ const styles = StyleSheet.create({
   },
   addObjectCard: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
+    gap: 8,
+    marginBottom: 10,
     backgroundColor: COLORS.card,
-    padding: 10,
+    padding: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -1177,27 +1239,67 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 19,
   },
+  objectsGrid: {
+    gap: 10,
+  },
+  objectsGridWide: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
   objectCard: {
     backgroundColor: COLORS.card,
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 12,
+    padding: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: 12,
+    marginBottom: 10,
+    gap: 8,
+  },
+  objectCardGrid: {
+    width: '49%',
+    marginBottom: 0,
+  },
+  cardBody: {
+    flex: 1,
+    gap: 8,
+  },
+  cardCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 8,
   },
   objectTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
+    gap: 8,
   },
   objectTitleWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+    gap: 6,
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: COLORS.lightGray,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
+  },
+  locationTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  assignedLabel: {
+    fontSize: 11,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    color: COLORS.mutedText,
+    letterSpacing: 0.5,
   },
   objectName: {
     fontSize: 17,
@@ -1207,24 +1309,41 @@ const styles = StyleSheet.create({
   customTag: {
     backgroundColor: COLORS.lightGray,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 6,
   },
   customTagText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.mutedText,
   },
   estadoBadge: {
-    backgroundColor: COLORS.accentSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    flexShrink: 0,
+    backgroundColor: COLORS.lightGray,
+    paddingHorizontal: 11,
+    paddingVertical: 1,
     borderRadius: 999,
   },
+  estadoBadgeSuccess: {
+    backgroundColor: COLORS.successSoft,
+  },
+  estadoBadgeDanger: {
+    backgroundColor: COLORS.dangerSoft,
+  },
   estadoBadgeText: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
+    color: COLORS.text,
+  },
+  estadoBadgeTextSuccess: {
+    color: COLORS.success,
+  },
+  estadoBadgeTextDanger: {
+    color: COLORS.danger,
   },
   unassignedBadge: {
     backgroundColor: COLORS.warningSoft,
@@ -1233,52 +1352,30 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   unassignedBadgeText: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.warning,
   },
   locationBox: {
     backgroundColor: '#FAF7F5',
     borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 12,
-  },
-  assignedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  assignedLabel: {
-    fontSize: 11,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   assignedName: {
-    fontSize: 15,
+    fontSize: 17,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
   },
-  assignedDesc: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    marginTop: 2,
-  },
   noLocationText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
   },
   motivoText: {
-    fontSize: 12,
+    fontSize: 14,
     fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
     color: COLORS.mutedText,
-    marginBottom: 10,
   },
   objectActionsRow: {
     flexDirection: 'row',
@@ -1287,10 +1384,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   chooseLocationBtn: {
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    flex: 1,
+    backgroundColor: COLORS.text,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chooseLocationBtnText: {
     color: '#FFFFFF',
@@ -1436,7 +1536,7 @@ const styles = StyleSheet.create({
   modalSubtitle: {
     fontSize: 14,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
+    color: COLORS.mutedText,
     marginTop: 2,
   },
   modalCloseBtn: {
@@ -1470,8 +1570,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAFA',
   },
   modalLocItemSelected: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentSoft,
+    borderColor: COLORS.text,
+    backgroundColor: COLORS.lightGray,
   },
   modalLocTop: {
     flexDirection: 'row',
@@ -1503,6 +1603,34 @@ const styles = StyleSheet.create({
   selectArrow: {
     fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
+    color: COLORS.text,
+  },
+  lightboxBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  lightboxCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 820,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  lightboxHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  lightboxImage: {
+    width: '100%',
+    height: 460,
+    borderRadius: 10,
+    backgroundColor: COLORS.lightGray,
   },
 });
