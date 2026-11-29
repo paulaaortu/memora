@@ -1,211 +1,167 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { GuestUser, StoredItem, RoomArea, RoomZone, ROOM_AREAS } from '../types';
-import { RoomService, GuestService, BelongingService } from '../services/supabaseData';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '../services/supabase';
 
-interface AuthContextType {
-  user: GuestUser | null;
-  items: StoredItem[];
-  roomAreas: RoomArea[];
-  isLoading: boolean;
-  login: (email: string, roomNumber: string) => Promise<boolean>;
-  register: (userData: Omit<GuestUser, 'id'>) => Promise<void>;
-  updateProfile: (data: Partial<GuestUser>) => Promise<void>;
-  logout: () => void;
-  addItem: (item: Omit<StoredItem, 'id' | 'createdAt'>) => Promise<void>;
-  removeItem: (id: string) => Promise<void>;
-  updateItemZone: (id: string, newZone: RoomZone) => Promise<void>;
-  refreshData: () => Promise<void>;
+const SESSION_STORAGE_KEY = 'memora_guest_session';
+
+export interface GuestSession {
+  reservaId: string;
+  reservaNumero: string;
+  email: string;
+  habitacionId: string;
+  habitacionNumero: string;
+  entrada: string;
+  salida: string;
+  estado: string;
 }
 
-const STORAGE_KEY_USER = '@memora_user';
-const STORAGE_KEY_ITEMS = '@memora_items';
+interface AuthContextType {
+  session: GuestSession | null;
+  isLoading: boolean;
+  login: (numeroReserva: string, email: string) => Promise<void>;
+  loginConCuenta: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+}
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType>({
+  session: null,
+  isLoading: true,
+  login: async () => {},
+  loginConCuenta: async () => {},
+  logout: async () => {},
+});
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<GuestUser | null>(null);
-  const [items, setItems] = useState<StoredItem[]>([]);
-  const [roomAreas, setRoomAreas] = useState<RoomArea[]>(ROOM_AREAS);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState<GuestSession | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Carga inicial de sesión local y sincronización con Supabase
   useEffect(() => {
-    const initApp = async () => {
+    const loadSession = async () => {
       try {
-        let loadedUser: GuestUser | null = null;
-        if (typeof window !== 'undefined' && window.localStorage) {
-          const savedUser = window.localStorage.getItem(STORAGE_KEY_USER);
-          if (savedUser) {
-            loadedUser = JSON.parse(savedUser);
-            setUser(loadedUser);
-          }
-        }
-
-        // Cargar espacios de la habitación desde Supabase
-        const remoteAreas = await RoomService.getRoomSpaces(loadedUser?.roomNumber);
-        if (remoteAreas && remoteAreas.length > 0) {
-          setRoomAreas(remoteAreas);
-        }
-
-        // Cargar objetos desde Supabase
-        if (loadedUser) {
-          const remoteItems = await BelongingService.getItems(loadedUser.roomNumber, loadedUser.id);
-          if (remoteItems && remoteItems.length > 0) {
-            setItems(remoteItems);
-          } else if (typeof window !== 'undefined' && window.localStorage) {
-            const savedItems = window.localStorage.getItem(STORAGE_KEY_ITEMS);
-            if (savedItems) setItems(JSON.parse(savedItems));
+        if (typeof window !== 'undefined') {
+          const raw = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
+          if (raw) {
+            setSession(JSON.parse(raw));
           }
         }
       } catch (err) {
-        console.warn('Error inicializando datos con Supabase:', err);
+        console.error('Error cargando sesión:', err);
       } finally {
         setIsLoading(false);
       }
     };
-
-    initApp();
+    loadSession();
   }, []);
 
-  const saveToStorage = (updatedUser: GuestUser | null, updatedItems: StoredItem[]) => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        if (updatedUser) {
-          window.localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updatedUser));
-        } else {
-          window.localStorage.removeItem(STORAGE_KEY_USER);
-        }
-        window.localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(updatedItems));
-      }
-    } catch {
-      // Ignorar fallback
+  const login = async (numeroReserva: string, email: string) => {
+    const cleanNumero = numeroReserva.trim().toUpperCase();
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { data, error } = await supabase
+      .from('reservas')
+      .select(`
+        id,
+        numero,
+        entrada,
+        salida,
+        estado,
+        habitacion_id,
+        habitaciones (
+          id,
+          numero
+        )
+      `)
+      .ilike('numero', cleanNumero)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Error al consultar la reserva: ${error.message}`);
+    }
+
+    if (!data) {
+      throw new Error('No se encontró ninguna reserva con ese número.');
+    }
+
+    // El correo debe ser el asociado a la reserva. Lo comprueba la base de datos para no
+    // tener que exponer el correo de la reserva al cliente.
+    const { data: coincide, error: emailError } = await supabase.rpc('reserva_email_coincide', {
+      p_numero: data.numero,
+      p_email: cleanEmail,
+    });
+    if (emailError) {
+      throw new Error(`No se pudo verificar el correo de la reserva: ${emailError.message}`);
+    }
+    if (!coincide) {
+      throw new Error('El correo no coincide con el de la reserva.');
+    }
+
+    const habitacionRel = Array.isArray(data.habitaciones)
+      ? data.habitaciones[0]
+      : data.habitaciones;
+
+    const newSession: GuestSession = {
+      reservaId: data.id,
+      reservaNumero: data.numero,
+      email: cleanEmail,
+      habitacionId: data.habitacion_id,
+      habitacionNumero: habitacionRel?.numero || '---',
+      entrada: data.entrada,
+      salida: data.salida,
+      estado: data.estado,
+    };
+
+    setSession(newSession);
+    if (typeof window !== 'undefined') {
+      await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(newSession));
     }
   };
 
-  const refreshData = async () => {
-    if (!user) return;
-    try {
-      const [remoteAreas, remoteItems] = await Promise.all([
-        RoomService.getRoomSpaces(user.roomNumber),
-        BelongingService.getItems(user.roomNumber, user.id),
-      ]);
-      if (remoteAreas && remoteAreas.length > 0) setRoomAreas(remoteAreas);
-      if (remoteItems) setItems(remoteItems);
-    } catch (e) {
-      console.warn('Error en refreshData:', e);
+  // Entrar con la cuenta del huésped: busca su reserva activa a partir del correo
+  const loginConCuenta = async (email: string, password: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+    if (signInError) {
+      throw new Error(
+        /invalid login credentials/i.test(signInError.message)
+          ? 'Correo o contraseña incorrectos.'
+          : signInError.message
+      );
     }
-  };
 
-  // ✅ CORREGIDO: Ahora carga tanto las zonas de la habitación como los objetos al iniciar sesión
-  const login = async (email: string, roomNumber: string): Promise<boolean> => {
-    setIsLoading(true);
+    let numero: string | null = null;
     try {
-      const guest = await GuestService.loginGuest(email, roomNumber);
-      if (guest) {
-        setUser(guest);
-
-        const [remoteAreas, remoteItems] = await Promise.all([
-          RoomService.getRoomSpaces(guest.roomNumber),
-          BelongingService.getItems(guest.roomNumber, guest.id),
-        ]);
-
-        if (remoteAreas && remoteAreas.length > 0) {
-          setRoomAreas(remoteAreas);
-        }
-
-        const currentItems = remoteItems && remoteItems.length > 0 ? remoteItems : [];
-        setItems(currentItems);
-        saveToStorage(guest, currentItems);
-        return true;
-      }
-    } catch (error) {
-      console.error('Error en login:', error);
+      const { data, error } = await supabase.rpc('reserva_actual_de_cuenta');
+      if (error) throw new Error(`No se pudo buscar tu reserva: ${error.message}`);
+      numero = data as string | null;
     } finally {
-      setIsLoading(false);
+      // El resto de la app del huésped funciona con la sesión de reserva, no con la de Auth
+      await supabase.auth.signOut();
     }
-    return false;
-  };
 
-  // ✅ CORREGIDO: Ahora carga las zonas de la habitación de Supabase tras registrar al huésped
-  const register = async (userData: Omit<GuestUser, 'id'>): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const newGuest = await GuestService.registerGuest(userData);
-      setUser(newGuest);
-
-      const remoteAreas = await RoomService.getRoomSpaces(newGuest.roomNumber);
-      if (remoteAreas && remoteAreas.length > 0) {
-        setRoomAreas(remoteAreas);
-      }
-
-      setItems([]);
-      saveToStorage(newGuest, []);
-    } finally {
-      setIsLoading(false);
+    if (!numero) {
+      throw new Error('Tu cuenta no tiene ninguna reserva activa ahora mismo.');
     }
+    await login(numero, cleanEmail);
   };
 
-  const updateProfile = async (data: Partial<GuestUser>): Promise<void> => {
-    if (!user) return;
-    const updated = { ...user, ...data };
-    setUser(updated);
-    saveToStorage(updated, items);
-    await GuestService.updateProfile(user.id, data);
-  };
-
-  const logout = () => {
-    setUser(null);
-    setItems([]);
-    saveToStorage(null, []);
-  };
-
-  const addItem = async (item: Omit<StoredItem, 'id' | 'createdAt'>): Promise<void> => {
-    const saved = await BelongingService.addItem(item, user?.roomNumber, user?.id);
-    const updatedList = [saved, ...items];
-    setItems(updatedList);
-    saveToStorage(user, updatedList);
-  };
-
-  const removeItem = async (id: string): Promise<void> => {
-    await BelongingService.deleteItem(id);
-    const updatedList = items.filter((it) => it.id !== id);
-    setItems(updatedList);
-    saveToStorage(user, updatedList);
-  };
-
-  const updateItemZone = async (id: string, newZone: RoomZone): Promise<void> => {
-    await BelongingService.updateZone(id, newZone);
-    const updatedList = items.map((it) => (it.id === id ? { ...it, zone: newZone } : it));
-    setItems(updatedList);
-    saveToStorage(user, updatedList);
+  const logout = async () => {
+    setSession(null);
+    if (typeof window !== 'undefined') {
+      await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+    }
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        items,
-        roomAreas,
-        isLoading,
-        login,
-        register,
-        updateProfile,
-        logout,
-        addItem,
-        removeItem,
-        updateItemZone,
-        refreshData,
-      }}
-    >
+    <AuthContext.Provider value={{ session, isLoading, login, loginConCuenta, logout }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+export function useAuth() {
+  return useContext(AuthContext);
+}
