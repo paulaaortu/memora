@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Image,
   Modal,
@@ -17,6 +18,7 @@ import { Redirect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 import { useCuentaHuesped } from "../../hooks/use-cuenta-huesped";
+import { useDictado } from "../../hooks/use-dictado";
 import { supabase } from "../../services/supabase";
 
 const COLORS = {
@@ -99,6 +101,8 @@ export default function UserHomeScreen() {
   const isDesktop = width >= 1100;
 
   const [objetos, setObjetos] = useState<Objeto[]>([]);
+  // Ids de objetos sugeridos (del catálogo del hotel) que el huésped ha quitado de su lista
+  const [ocultos, setOcultos] = useState<Set<string>>(new Set());
   const [localizaciones, setLocalizaciones] = useState<Localizacion[]>([]);
   const [preferencias, setPreferencias] = useState<Preferencia[]>([]);
 
@@ -109,6 +113,20 @@ export default function UserHomeScreen() {
 
   const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("todas");
   const [newObjectName, setNewObjectName] = useState("");
+
+  // Dictado por voz del nombre del objeto: el texto aparece en la barra y la persona
+  // confirma con "+ Añadir" (así puede corregirlo si se ha entendido mal)
+  const dictado = useDictado({
+    onParcial: setNewObjectName,
+    onResultado: (texto) => {
+      setNewObjectName(texto);
+      if (texto) {
+        AccessibilityInfo.announceForAccessibility(
+          `Has dicho: ${texto}. Pulsa Añadir para guardarlo.`,
+        );
+      }
+    },
+  });
   const [addingObject, setAddingObject] = useState(false);
 
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -175,9 +193,26 @@ export default function UserHomeScreen() {
       if (prefRes.error)
         throw new Error(`Preferencias: ${prefRes.error.message}`);
 
+      // Objetos sugeridos que el huésped ha quitado de su lista. Si la tabla aún no
+      // existe, se muestran todos y la pantalla sigue funcionando.
+      const ocultosRes = await supabase
+        .from("objetos_ocultos")
+        .select("objeto_id")
+        .eq("reserva_id", session.reservaId);
+      if (ocultosRes.error) {
+        console.warn("objetos_ocultos:", ocultosRes.error.message);
+      }
+
       setLocalizaciones((locRes.data as Localizacion[]) || []);
       setObjetos((objRes.data as Objeto[]) || []);
       setPreferencias((prefRes.data as Preferencia[]) || []);
+      setOcultos(
+        new Set(
+          ((ocultosRes.data as { objeto_id: string }[] | null) ?? []).map(
+            (r) => r.objeto_id,
+          ),
+        ),
+      );
     } catch (err: any) {
       setErrorMsg(
         err?.message || "Error al cargar los datos de tu habitación.",
@@ -257,9 +292,17 @@ export default function UserHomeScreen() {
     return map;
   }, [preferencias, objetos]);
 
+  // Objetos que se muestran: los del huésped y los sugeridos que no ha quitado
+  const objetosVisibles = useMemo(
+    () => objetos.filter((o) => !ocultos.has(o.id)),
+    [objetos, ocultos],
+  );
+  const hayCatalogo = objetos.some((o) => o.reserva_id === null);
+  const numOcultos = objetos.length - objetosVisibles.length;
+
   const filteredObjetos = useMemo(() => {
-    if (zoneFilter === "todas") return objetos;
-    return objetos.filter((obj) => {
+    if (zoneFilter === "todas") return objetosVisibles;
+    return objetosVisibles.filter((obj) => {
       const pref = prefByObjetoId.get(obj.id);
       if (!pref) return true; // mostrar también los aún sin asignar
       const loc = locMap.get(pref.localizacion_id);
@@ -267,7 +310,7 @@ export default function UserHomeScreen() {
       const isBath = isBathroomLocation(loc);
       return zoneFilter === "bano" ? isBath : !isBath;
     });
-  }, [objetos, zoneFilter, prefByObjetoId, locMap]);
+  }, [objetosVisibles, zoneFilter, prefByObjetoId, locMap]);
 
   if (authLoading) {
     return (
@@ -413,6 +456,49 @@ export default function UserHomeScreen() {
       setErrorMsg(err?.message || "No se pudo eliminar el objeto.");
     } finally {
       setSavingId(null);
+    }
+  };
+
+  // Los objetos sugeridos son comunes a todos los huéspedes: no se borran, se ocultan
+  // solo para esta reserva (y se quita su ubicación si la tenían)
+  const handleQuitarSugerido = async (objeto: Objeto) => {
+    setSavingId(objeto.id);
+    setErrorMsg(null);
+    try {
+      const { error } = await supabase
+        .from("objetos_ocultos")
+        .insert({ reserva_id: session.reservaId, objeto_id: objeto.id });
+      if (error) throw error;
+
+      const existingPref = prefByObjetoId.get(objeto.id);
+      if (existingPref) {
+        const { error: prefErr } = await supabase
+          .from("preferencias")
+          .delete()
+          .eq("id", existingPref.id);
+        if (prefErr) throw prefErr;
+      }
+
+      setPreferencias((prev) => prev.filter((p) => p.objeto_id !== objeto.id));
+      setOcultos((prev) => new Set(prev).add(objeto.id));
+    } catch (err: any) {
+      setErrorMsg(err?.message || "No se pudo quitar el objeto de tu lista.");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleRecuperarSugeridos = async () => {
+    setErrorMsg(null);
+    try {
+      const { error } = await supabase
+        .from("objetos_ocultos")
+        .delete()
+        .eq("reserva_id", session.reservaId);
+      if (error) throw error;
+      setOcultos(new Set());
+    } catch (err: any) {
+      setErrorMsg(err?.message || "No se pudieron recuperar los objetos sugeridos.");
     }
   };
 
@@ -670,13 +756,42 @@ export default function UserHomeScreen() {
                         style={styles.addInput}
                         value={newObjectName}
                         onChangeText={setNewObjectName}
-                        placeholder="Añadir objeto personal (ej: Gafas, Cargador...)"
+                        placeholder={
+                          dictado.soportado
+                            ? "Escribe o dicta un objeto (ej: Gafas, Cargador...)"
+                            : "Añadir objeto personal (ej: Gafas, Cargador...)"
+                        }
                         placeholderTextColor={COLORS.mutedText}
                         onSubmitEditing={handleAddObject}
                         returnKeyType="done"
                         accessibilityLabel="Nombre del nuevo objeto personal"
                         accessibilityHint="Escribe el nombre de un objeto para añadirlo a tu lista"
                       />
+                      {dictado.soportado ? (
+                        <Pressable
+                          style={({ pressed }) => [
+                            styles.micBtn,
+                            dictado.escuchando && styles.micBtnActive,
+                            pressed && styles.pressed,
+                          ]}
+                          onPress={
+                            dictado.escuchando ? dictado.detener : dictado.empezar
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            dictado.escuchando
+                              ? "Detener el dictado"
+                              : "Dictar el nombre del objeto por voz"
+                          }
+                          accessibilityState={{ busy: dictado.escuchando }}
+                        >
+                          <MaterialIcons
+                            name={dictado.escuchando ? "stop" : "mic"}
+                            size={20}
+                            color={dictado.escuchando ? "#FFFFFF" : COLORS.text}
+                          />
+                        </Pressable>
+                      ) : null}
                       <Pressable
                         style={({ pressed }) => [
                           styles.addBtn,
@@ -699,6 +814,60 @@ export default function UserHomeScreen() {
                         )}
                       </Pressable>
                     </View>
+
+                    {/* Estado del dictado por voz */}
+                    {dictado.escuchando || dictado.error ? (
+                      <View
+                        style={styles.dictadoStatus}
+                        accessibilityLiveRegion="polite"
+                        accessibilityRole={dictado.error ? "alert" : undefined}
+                      >
+                        <MaterialIcons
+                          name={dictado.error ? "mic-off" : "graphic-eq"}
+                          size={16}
+                          color={dictado.error ? COLORS.danger : COLORS.accent}
+                        />
+                        <Text
+                          style={[
+                            styles.dictadoStatusText,
+                            dictado.error ? { color: COLORS.danger } : null,
+                          ]}
+                        >
+                          {dictado.error ??
+                            "Escuchando… di el nombre del objeto"}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {/* Explicación de los objetos sugeridos por el hotel */}
+                    {hayCatalogo ? (
+                      <View style={styles.sugeridosInfo}>
+                        <MaterialIcons
+                          name="lightbulb-outline"
+                          size={18}
+                          color={COLORS.mutedText}
+                        />
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Text style={styles.sugeridosInfoText}>
+                            Los objetos marcados como «Sugerido» vienen ya en tu
+                            lista para facilitarte el uso. Si no los tienes,
+                            quítalos con la papelera, y añade los tuyos arriba.
+                          </Text>
+                          {numOcultos > 0 ? (
+                            <Pressable
+                              onPress={handleRecuperarSugeridos}
+                              style={({ pressed }) => pressed && styles.pressed}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos que has quitado`}
+                            >
+                              <Text style={styles.recuperarLink}>
+                                Recuperar objetos sugeridos ({numOcultos})
+                              </Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
+                      </View>
+                    ) : null}
 
                     {filteredObjetos.length === 0 ? (
                       <View style={styles.emptyCard}>
@@ -742,10 +911,10 @@ export default function UserHomeScreen() {
                                     <Text style={styles.objectName}>
                                       {obj.nombre}
                                     </Text>
-                                    {isCustom ? (
-                                      <View style={styles.customTag}>
-                                        <Text style={styles.customTagText}>
-                                          Personal
+                                    {!isCustom ? (
+                                      <View style={styles.sugeridoTag}>
+                                        <Text style={styles.sugeridoTagText}>
+                                          Sugerido
                                         </Text>
                                       </View>
                                     ) : null}
@@ -880,6 +1049,7 @@ export default function UserHomeScreen() {
                                   )}
                                 </Pressable>
 
+                                {/* Quitar ubicación: el objeto sigue en la lista, sin sitio */}
                                 {pref ? (
                                   <Pressable
                                     style={({ pressed }) => [
@@ -889,37 +1059,41 @@ export default function UserHomeScreen() {
                                     onPress={() => handleClearPreference(obj)}
                                     disabled={isSaving}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Quitar localización de ${obj.nombre}`}
+                                    accessibilityLabel={`Quitar la ubicación de ${obj.nombre}`}
                                     accessibilityState={{ disabled: isSaving }}
                                   >
                                     <MaterialIcons
-                                      name="delete-outline"
+                                      name="location-off"
                                       size={17}
                                       color={COLORS.text}
                                     />
                                   </Pressable>
                                 ) : null}
 
-                                {isCustom ? (
-                                  <Pressable
-                                    style={({ pressed }) => [
-                                      styles.iconActionBtn,
-                                      styles.deleteBtn,
-                                      pressed && styles.pressed,
-                                    ]}
-                                    onPress={() =>
-                                      handleDeleteCustomObject(obj)
-                                    }
-                                    disabled={isSaving}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Eliminar objeto ${obj.nombre}`}
-                                    accessibilityState={{ disabled: isSaving }}
-                                  >
-                                    <Text style={styles.deleteBtnText}>
-                                      Eliminar
-                                    </Text>
-                                  </Pressable>
-                                ) : null}
+                                {/* Papelera: quitar el objeto de la lista. Los propios se
+                                    borran; los sugeridos se ocultan solo para esta reserva */}
+                                <Pressable
+                                  style={({ pressed }) => [
+                                    styles.iconActionBtn,
+                                    styles.trashBtn,
+                                    pressed && styles.pressed,
+                                  ]}
+                                  onPress={() =>
+                                    isCustom
+                                      ? handleDeleteCustomObject(obj)
+                                      : handleQuitarSugerido(obj)
+                                  }
+                                  disabled={isSaving}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={`Eliminar ${obj.nombre} de mi lista`}
+                                  accessibilityState={{ disabled: isSaving }}
+                                >
+                                  <MaterialIcons
+                                    name="delete-outline"
+                                    size={17}
+                                    color={COLORS.danger}
+                                  />
+                                </Pressable>
                               </View>
                             </View>
                           );
@@ -1473,17 +1647,6 @@ const styles = StyleSheet.create({
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
-  customTag: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  customTagText: {
-    fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.mutedText,
-  },
   estadoBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -1564,6 +1727,66 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
+  micBtn: {
+    backgroundColor: COLORS.lightGray,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  micBtnActive: {
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
+  },
+  dictadoStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+  },
+  dictadoStatusText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.accent,
+  },
+  sugeridoTag: {
+    backgroundColor: COLORS.lightGray,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  sugeridoTagText: {
+    fontSize: 12,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.mutedText,
+  },
+  sugeridosInfo: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#FAF7F5",
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+  },
+  sugeridosInfoText: {
+    fontSize: 13,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
+    color: COLORS.mutedText,
+    lineHeight: 19,
+  },
+  recuperarLink: {
+    fontSize: 13,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.text,
+    textDecorationLine: "underline",
+  },
+  trashBtn: {
+    backgroundColor: COLORS.dangerSoft,
+  },
   iconActionBtn: {
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -1574,14 +1797,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
-  },
-  deleteBtn: {
-    backgroundColor: COLORS.dangerSoft,
-  },
-  deleteBtnText: {
-    fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.danger,
   },
   locCard: {
     backgroundColor: COLORS.card,
