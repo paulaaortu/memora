@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { AuthProvider } from '../context/AuthContext';
 import { useFonts } from 'expo-font';
@@ -9,7 +10,6 @@ import {
   AtkinsonHyperlegible_700Bold_Italic,
 } from '@expo-google-fonts/atkinson-hyperlegible';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +20,12 @@ export default function RootLayout() {
     AtkinsonHyperlegible_700Bold,
     AtkinsonHyperlegible_700Bold_Italic,
   });
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.lang = 'es';
+    }
+  }, []);
 
   useEffect(() => {
     if (fontsLoaded) {

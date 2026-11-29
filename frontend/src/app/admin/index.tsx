@@ -9,11 +9,14 @@ import {
   View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 import { MaterialIcons } from "@expo/vector-icons";
 import { supabase } from "../../services/supabase";
 import { useAdminSession } from "../../hooks/use-admin-session";
 import { useResponsive } from "../../hooks/use-responsive";
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from "../../constants/memora-styles";
+
+const LOGO_IMAGE = require("../../../assets/images/logo.svg");
 
 interface ReservaRow {
   id: string;
@@ -112,7 +115,7 @@ export default function AdminDashboardScreen() {
         [...porHabitacion.values()].sort(
           (a, b) =>
             Number(b.avisosHuesped > 0) - Number(a.avisosHuesped > 0) ||
-            a.habitacionNumero.localeCompare(b.habitacionNumero, undefined, {
+            a.habitacionNumero.localeCompare(b.habitacionNumero, "es", {
               numeric: true,
             }),
         ),
@@ -155,11 +158,19 @@ export default function AdminDashboardScreen() {
       {/* Barra superior */}
       <View style={base.topBar}>
         <View style={base.topBarInner}>
-          <View>
-            <Text style={base.brand}>MEMORA</Text>
-            <Text style={base.roomBadge}>
-              Panel de Administración · Limpieza
-            </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <ExpoImage
+              source={LOGO_IMAGE}
+              style={{ width: 40, height: 40 }}
+              contentFit="contain"
+              accessible={false}
+            />
+            <View>
+              <Text style={base.brand}>MEMORA</Text>
+              <Text style={base.roomBadge}>
+                Panel de Administración · Limpieza
+              </Text>
+            </View>
           </View>
 
           <Pressable
@@ -336,8 +347,8 @@ export default function AdminDashboardScreen() {
                         />
                         <View style={base.infoTextWrap}>
                           <Text style={styles.infoMain}>
-                            {new Date(r.entrada).toLocaleDateString()} —{" "}
-                            {new Date(r.salida).toLocaleDateString()}
+                            {new Date(r.entrada).toLocaleDateString("es-ES")} —{" "}
+                            {new Date(r.salida).toLocaleDateString("es-ES")}
                           </Text>
                           <Text style={base.infoDesc}>
                             Reserva {r.reservaNumero}

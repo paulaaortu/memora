@@ -198,7 +198,7 @@ export default function AdminHabitacionDetalleScreen() {
   const lista = useMemo(
     () =>
       [...vista].sort((a, b) =>
-        (objMap.get(a.objeto_id)?.nombre ?? '').localeCompare(objMap.get(b.objeto_id)?.nombre ?? '')
+        (objMap.get(a.objeto_id)?.nombre ?? '').localeCompare(objMap.get(b.objeto_id)?.nombre ?? '', 'es')
       ),
     [vista, objMap]
   );
@@ -612,9 +612,9 @@ export default function AdminHabitacionDetalleScreen() {
                   </Text>
                   <Text style={base.pageSubtitle}>
                     {reserva
-                      ? `Estancia: ${new Date(reserva.entrada).toLocaleDateString()} — ${new Date(
+                      ? `Estancia: ${new Date(reserva.entrada).toLocaleDateString('es-ES')} — ${new Date(
                           reserva.salida
-                        ).toLocaleDateString()}. `
+                        ).toLocaleDateString('es-ES')}. `
                       : ''}
                     Comprueba cada objeto al terminar. Si alguno no puede volver a su sitio,
                     cámbialo e indica el motivo.

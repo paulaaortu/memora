@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as Speech from 'expo-speech';
 import { useAuth } from "../../context/AuthContext";
@@ -22,14 +23,14 @@ import { useCuentaHuesped } from "../../hooks/use-cuenta-huesped";
 import { supabase } from "../../services/supabase";
 
 const COLORS = {
-  background: "#F8F8F8",
+  background: "#F5F3F0",
   text: "#4A2D28",
   accent: "#BA0071",
   accentSoft: "#FDF2F8",
   card: "#FFFFFF",
-  border: "#E8DED8",
-  mutedText: "#5E433E",
-  lightGray: "#F0ECE9",
+  border: "#DDD5CE",
+  mutedText: "#63504B",
+  lightGray: "#ECE7E2",
   danger: "#C62828",
   dangerSoft: "#FFEBEE",
   success: "#2E7D32",
@@ -39,6 +40,7 @@ const COLORS = {
 };
 
 const ROOM_IMAGE = require("../../../assets/images/habitacion.jpg");
+const LOGO_IMAGE = require("../../../assets/images/logo.svg");
 const BATHROOM_IMAGE = require("../../../assets/images/bano.jpg");
 
 interface Localizacion {
@@ -804,10 +806,10 @@ export default function UserHomeScreen() {
         });
         decir(
           `No he añadido nada todavía: ya tienes ${dupExistente.nombre} en tu lista. ` +
-            (localizacionId
-              ? `Puedes usar el que ya tienes y colocarlo en ${nombreLoc ?? 'esa ubicación'}, `
-              : '') +
-            `añadir otro como ${sugerido}, o cancelar. Elige una opción en pantalla.`,
+          (localizacionId
+            ? `Puedes usar el que ya tienes y colocarlo en ${nombreLoc ?? 'esa ubicación'}, `
+            : '') +
+          `añadir otro como ${sugerido}, o cancelar. Elige una opción en pantalla.`,
         );
         return;
       }
@@ -905,12 +907,20 @@ export default function UserHomeScreen() {
       {/* Barra superior */}
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
-          <View>
-            <Text style={styles.brand}>MEMORA</Text>
-            <Text style={styles.roomBadge}>
-              Habitación {session.habitacionNumero} · Reserva{" "}
-              {session.reservaNumero}
-            </Text>
+          <View style={styles.brandWrap}>
+            <ExpoImage
+              source={LOGO_IMAGE}
+              style={styles.brandLogo}
+              contentFit="contain"
+              accessible={false}
+            />
+            <View>
+              <Text style={styles.brand}>MEMORA</Text>
+              <Text style={styles.roomBadge}>
+                Habitación {session.habitacionNumero} · Reserva{" "}
+                {session.reservaNumero}
+              </Text>
+            </View>
           </View>
 
           <View
@@ -970,7 +980,7 @@ export default function UserHomeScreen() {
               accessibilityRole="button"
               accessibilityLabel="Cerrar sesión"
             >
-              <Text style={styles.logoutText}>Cerrar Sesión</Text>
+              <Text style={styles.logoutText}>Cerrar sesión</Text>
             </Pressable>
           </View>
         </View>
@@ -1016,9 +1026,48 @@ export default function UserHomeScreen() {
           >
             {/* Fotos de Habitación y Baño + Guía Espacial (derecha en portátil) */}
             <View style={isWide ? styles.desktopRightCol : undefined}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
+              <Text style={styles.pageTitle} accessibilityRole="header">
                 Espacios
               </Text>
+
+              {/* Tarjeta de guía espacial accesible */}
+              <View style={styles.spatialCard}>
+                <View style={styles.spatialHeader}>
+                  <View style={styles.spatialTitleWrap}>
+                    <MaterialIcons name="explore" size={20} color={COLORS.mutedText} />
+                    <Text style={styles.spatialTitle} accessibilityRole="header">
+                      Guía espacial para orientarse
+                    </Text>
+                  </View>
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.speakBtn,
+                      isSpeaking && styles.speakBtnActive,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={() => speakText(spatialDescriptionText)}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isSpeaking
+                        ? 'Detener descripción de la habitación'
+                        : 'Escuchar descripción espacial de la habitación y el baño'
+                    }
+                  >
+                    <MaterialIcons
+                      name={isSpeaking ? 'stop' : 'volume-up'}
+                      size={18}
+                      color={isSpeaking ? '#FFFFFF' : COLORS.accent}
+                    />
+                    <Text style={[styles.speakBtnText, isSpeaking && styles.speakBtnTextActive]}>
+                      {isSpeaking ? 'Detener' : 'Escuchar'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <Text style={styles.spatialBodyText}>{spatialDescriptionText}</Text>
+              </View>
+
               <View style={styles.photosGrid}>
                 <Pressable
                   style={({ pressed }) => [
@@ -1069,44 +1118,6 @@ export default function UserHomeScreen() {
                   </View>
                 </Pressable>
               </View>
-
-              {/* Tarjeta de guía espacial accesible */}
-              <View style={styles.spatialCard}>
-                <View style={styles.spatialHeader}>
-                  <View style={styles.spatialTitleWrap}>
-                    <MaterialIcons name="explore" size={20} color={COLORS.accent} />
-                    <Text style={styles.spatialTitle} accessibilityRole="header">
-                      Guía espacial para orientarse
-                    </Text>
-                  </View>
-
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.speakBtn,
-                      isSpeaking && styles.speakBtnActive,
-                      pressed && styles.pressed,
-                    ]}
-                    onPress={() => speakText(spatialDescriptionText)}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isSpeaking
-                        ? 'Detener descripción de la habitación'
-                        : 'Escuchar descripción espacial de la habitación y el baño'
-                    }
-                  >
-                    <MaterialIcons
-                      name={isSpeaking ? 'stop' : 'volume-up'}
-                      size={18}
-                      color={isSpeaking ? '#FFFFFF' : COLORS.accent}
-                    />
-                    <Text style={[styles.speakBtnText, isSpeaking && styles.speakBtnTextActive]}>
-                      {isSpeaking ? 'Detener' : 'Escuchar'}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <Text style={styles.spatialBodyText}>{spatialDescriptionText}</Text>
-              </View>
             </View>
 
             {/* Objetos y Localizaciones (izquierda en portátil) */}
@@ -1117,51 +1128,9 @@ export default function UserHomeScreen() {
                   Organiza tus pertenencias
                 </Text>
                 <Text style={styles.pageSubtitle}>
-                  Estancia: {new Date(session.entrada).toLocaleDateString()} —{" "}
-                  {new Date(session.salida).toLocaleDateString()}.
+                  Estancia: {new Date(session.entrada).toLocaleDateString("es-ES")} —{" "}
+                  {new Date(session.salida).toLocaleDateString("es-ES")}.
                 </Text>
-              </View>
-
-              {/* Filtro rápido */}
-              <View style={styles.filterRow} accessibilityRole="tablist">
-                {(
-                  [
-                    { key: "todas", label: `Todas (${localizaciones.length})` },
-                    {
-                      key: "habitacion",
-                      label: `Habitación (${roomLocations.length})`,
-                    },
-                    {
-                      key: "bano",
-                      label: `Baño (${bathroomLocations.length})`,
-                    },
-                  ] as const
-                ).map((tab) => {
-                  const active = zoneFilter === tab.key;
-                  return (
-                    <Pressable
-                      key={tab.key}
-                      style={({ pressed }) => [
-                        styles.filterChip,
-                        active && styles.filterChipActive,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={() => setZoneFilter(tab.key)}
-                      accessibilityRole="tab"
-                      accessibilityLabel={`Filtrar por ${tab.label}`}
-                      accessibilityState={{ selected: active }}
-                    >
-                      <Text
-                        style={[
-                          styles.filterChipText,
-                          active && styles.filterChipTextActive,
-                        ]}
-                      >
-                        {tab.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
               </View>
 
               {loadingData ? (
@@ -1177,13 +1146,48 @@ export default function UserHomeScreen() {
                 >
                   {/* Columna de Objetos */}
                   <View style={[styles.column, isWide && styles.columnMain]}>
-                    <View style={styles.sectionHeaderRow}>
-                      <Text
-                        style={styles.sectionTitle}
-                        accessibilityRole="header"
-                      >
-                        Tus Objetos ({filteredObjetos.length})
-                      </Text>
+                    {/* Filtro rápido + Leer mis objetos */}
+                    <View style={styles.filterBarRow}>
+                      <View style={styles.filterRowInline} accessibilityRole="tablist">
+                        {(
+                          [
+                            { key: "todas", label: `Todas (${localizaciones.length})` },
+                            {
+                              key: "habitacion",
+                              label: `Habitación (${roomLocations.length})`,
+                            },
+                            {
+                              key: "bano",
+                              label: `Baño (${bathroomLocations.length})`,
+                            },
+                          ] as const
+                        ).map((tab) => {
+                          const active = zoneFilter === tab.key;
+                          return (
+                            <Pressable
+                              key={tab.key}
+                              style={({ pressed }) => [
+                                styles.filterChip,
+                                active && styles.filterChipActive,
+                                pressed && styles.pressed,
+                              ]}
+                              onPress={() => setZoneFilter(tab.key)}
+                              accessibilityRole="tab"
+                              accessibilityLabel={`Filtrar por ${tab.label}`}
+                              accessibilityState={{ selected: active }}
+                            >
+                              <Text
+                                style={[
+                                  styles.filterChipText,
+                                  active && styles.filterChipTextActive,
+                                ]}
+                              >
+                                {tab.label}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
 
                       <Pressable
                         style={({ pressed }) => [
@@ -1207,7 +1211,7 @@ export default function UserHomeScreen() {
                         <Text
                           style={[styles.speakBtnText, isSpeaking && styles.speakBtnTextActive]}
                         >
-                          {isSpeaking ? 'Detener' : 'Leer todo'}
+                          {isSpeaking ? 'Detener' : 'Leer mis objetos'}
                         </Text>
                       </Pressable>
                     </View>
@@ -1229,7 +1233,7 @@ export default function UserHomeScreen() {
                         style={({ pressed }) => [
                           styles.addBtn,
                           (!newObjectName.trim() || addingObject) &&
-                            styles.btnDisabled,
+                          styles.btnDisabled,
                           pressed && styles.pressed,
                         ]}
                         onPress={handleAddObject}
@@ -1380,29 +1384,6 @@ export default function UserHomeScreen() {
                                 <View style={styles.objectTopRow}>
                                   <View style={styles.objectTitleWrap}>
                                     <Text style={styles.objectName}>{obj.nombre}</Text>
-                                    <Pressable
-                                      onPress={() => {
-                                        const locName = assignedLoc
-                                          ? assignedLoc.nombre
-                                          : 'sin ubicación';
-                                        const extra = currentLoc
-                                          ? `. Actualizado a ${currentLoc.nombre}`
-                                          : '';
-                                        speakText(`${obj.nombre}, en ${locName}${extra}`);
-                                      }}
-                                      style={({ pressed }) => [
-                                        styles.miniSpeakBtn,
-                                        pressed && styles.pressed,
-                                      ]}
-                                      accessibilityRole="button"
-                                      accessibilityLabel={`Leer información de ${obj.nombre}`}
-                                    >
-                                      <MaterialIcons
-                                        name="volume-up"
-                                        size={16}
-                                        color={COLORS.mutedText}
-                                      />
-                                    </Pressable>
                                     {!isCustom ? (
                                       <View style={styles.sugeridoTag}>
                                         <Text style={styles.sugeridoTagText}>
@@ -1428,32 +1409,25 @@ export default function UserHomeScreen() {
                                           style={[
                                             styles.estadoBadge,
                                             isEnSitio &&
-                                              styles.estadoBadgeSuccess,
+                                            styles.estadoBadgeSuccess,
                                             isFueraOMovido &&
-                                              styles.estadoBadgeDanger,
+                                            styles.estadoBadgeDanger,
                                           ]}
                                         >
                                           {isEnSitio ? (
-                                            <MaterialIcons
-                                              name="check-circle"
-                                              size={14}
-                                              color={COLORS.success}
-                                            />
+                                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.success }} />
                                           ) : isFueraOMovido ? (
-                                            <MaterialIcons
-                                              name="error-outline"
-                                              size={14}
-                                              color={COLORS.danger}
-                                              style={{ margin: 1 }}
-                                            />
-                                          ) : null}
+                                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.danger }} />
+                                          ) : (
+                                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.mutedText }} />
+                                          )}
                                           <Text
                                             style={[
                                               styles.estadoBadgeText,
                                               isEnSitio &&
-                                                styles.estadoBadgeTextSuccess,
+                                              styles.estadoBadgeTextSuccess,
                                               isFueraOMovido &&
-                                                styles.estadoBadgeTextDanger,
+                                              styles.estadoBadgeTextDanger,
                                             ]}
                                           >
                                             {formatEstadoLabel(pref.estado)}
@@ -1463,9 +1437,12 @@ export default function UserHomeScreen() {
                                     })()
                                   ) : (
                                     <View style={styles.unassignedBadge}>
-                                      <Text style={styles.unassignedBadgeText}>
-                                        Sin asignar
-                                      </Text>
+                                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.warning }} />
+                                        <Text style={styles.unassignedBadgeText}>
+                                          Sin asignar
+                                        </Text>
+                                      </View>
                                     </View>
                                   )}
                                 </View>
@@ -1474,11 +1451,13 @@ export default function UserHomeScreen() {
 
                                 <View style={styles.cardCenter}>
                                   <View style={styles.locationRow}>
-                                    <MaterialIcons
-                                      name="location-on"
-                                      size={18}
-                                      color={COLORS.mutedText}
-                                    />
+                                    {assignedLoc ? (
+                                      <MaterialIcons
+                                        name="location-on"
+                                        size={18}
+                                        color={COLORS.mutedText}
+                                      />
+                                    ) : null}
                                     <View style={styles.locationTextWrap}>
                                       {assignedLoc ? (
                                         <Text style={styles.assignedName}>
@@ -1493,20 +1472,18 @@ export default function UserHomeScreen() {
                                   </View>
 
                                   {currentLoc ? (
-                                    <View style={styles.locationRow}>
+                                    <View style={[styles.locationRow, styles.updatedLocationBox]}>
                                       <View style={styles.locationTextWrap}>
-                                        <Text style={styles.assignedLabel}>
-                                          Localizacion actualizada
-                                        </Text>
+                                        {pref?.motivo ? (
+                                          <Text style={styles.motivoText}>
+                                            Localización actualizada por {(pref.motivo).toLowerCase()}
+                                          </Text>
+                                        ) : null}
                                         <Text style={styles.assignedName}>
                                           {currentLoc.nombre}
                                         </Text>
                                       </View>
-                                      {pref?.motivo ? (
-                                        <Text style={styles.motivoText}>
-                                          Motivo: {pref.motivo}
-                                        </Text>
-                                      ) : null}
+
                                     </View>
                                   ) : null}
                                 </View>
@@ -1829,65 +1806,65 @@ export default function UserHomeScreen() {
           </View>
         </View>
       ) : /* Resultado de la petición al asistente: confirma si se ha guardado o no */
-      aiFeedback && !isListening && !processingAI ? (
-        <View
-          style={[
-            styles.voiceBanner,
-            aiFeedback.tipo === 'ok' && styles.voiceBannerOk,
-            aiFeedback.tipo === 'error' && styles.voiceBannerError,
-          ]}
-          accessibilityLiveRegion="polite"
-        >
-          <MaterialIcons
-            name={
-              aiFeedback.tipo === 'ok'
-                ? 'check-circle'
-                : aiFeedback.tipo === 'error'
-                  ? 'error-outline'
-                  : 'smart-toy'
-            }
-            size={22}
-            color="#FFFFFF"
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.voiceBannerText}>{aiFeedback.mensaje}</Text>
-            {voiceTranscript ? (
-              <Text style={styles.voiceBannerHeard} numberOfLines={2}>
-                Has dicho: «{voiceTranscript}»
-              </Text>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={() => {
-              setAiFeedback(null);
-              setVoiceTranscript(null);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar el mensaje del asistente"
-            hitSlop={8}
+        aiFeedback && !isListening && !processingAI ? (
+          <View
+            style={[
+              styles.voiceBanner,
+              aiFeedback.tipo === 'ok' && styles.voiceBannerOk,
+              aiFeedback.tipo === 'error' && styles.voiceBannerError,
+            ]}
+            accessibilityLiveRegion="polite"
           >
-            <MaterialIcons name="close" size={20} color="#FFFFFF" />
-          </Pressable>
-        </View>
-      ) : (isListening || processingAI || voiceTranscript) && (
-        <View style={styles.voiceBanner} accessibilityLiveRegion="polite">
-          <MaterialIcons
-            name={isListening ? 'mic' : 'smart-toy'}
-            size={20}
-            color="#FFFFFF"
-          />
-          <Text style={styles.voiceBannerText} numberOfLines={2}>
-            {processingAI
-              ? 'Procesando con IA...'
-              : voiceTranscript || 'Escuchando...'}
-          </Text>
-          {!isListening && !processingAI && (
-            <Pressable onPress={() => setVoiceTranscript(null)}>
-              <MaterialIcons name="close" size={18} color="#FFFFFF" />
+            <MaterialIcons
+              name={
+                aiFeedback.tipo === 'ok'
+                  ? 'check-circle'
+                  : aiFeedback.tipo === 'error'
+                    ? 'error-outline'
+                    : 'smart-toy'
+              }
+              size={22}
+              color="#FFFFFF"
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.voiceBannerText}>{aiFeedback.mensaje}</Text>
+              {voiceTranscript ? (
+                <Text style={styles.voiceBannerHeard} numberOfLines={2}>
+                  Has dicho: «{voiceTranscript}»
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
+              onPress={() => {
+                setAiFeedback(null);
+                setVoiceTranscript(null);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar el mensaje del asistente"
+              hitSlop={8}
+            >
+              <MaterialIcons name="close" size={20} color="#FFFFFF" />
             </Pressable>
-          )}
-        </View>
-      )}
+          </View>
+        ) : (isListening || processingAI || voiceTranscript) && (
+          <View style={styles.voiceBanner} accessibilityLiveRegion="polite">
+            <MaterialIcons
+              name={isListening ? 'mic' : 'smart-toy'}
+              size={20}
+              color="#FFFFFF"
+            />
+            <Text style={styles.voiceBannerText} numberOfLines={2}>
+              {processingAI
+                ? 'Procesando con IA...'
+                : voiceTranscript || 'Escuchando...'}
+            </Text>
+            {!isListening && !processingAI && (
+              <Pressable onPress={() => setVoiceTranscript(null)}>
+                <MaterialIcons name="close" size={18} color="#FFFFFF" />
+              </Pressable>
+            )}
+          </View>
+        )}
 
       {/* Botón flotante de Asistente IA por Voz */}
       <Pressable
@@ -1982,15 +1959,23 @@ const styles = StyleSheet.create({
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   topBar: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingHorizontal: 56,
+    paddingVertical: 12,
+  },
+  brandWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  brandLogo: {
+    width: 45,
+    height: 45,
   },
   topBarInner: {
     width: "100%",
-    maxWidth: 1280,
     alignSelf: "center",
     flexDirection: "row",
     flexWrap: "wrap",
@@ -2000,10 +1985,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brand: {
-    fontSize: 20,
+    fontSize: 22,
     fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.accent,
-    letterSpacing: 3,
+    color: COLORS.text,
+    letterSpacing: -0.3,
   },
   roomBadge: {
     fontSize: 13,
@@ -2012,42 +1997,42 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   logoutBtn: {
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 6,
   },
   logoutText: {
     color: COLORS.text,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     fontSize: 13,
   },
   scrollContent: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 56,
     paddingVertical: 14,
     paddingBottom: 110,
   },
   pageContainer: {
     width: "100%",
-    maxWidth: 1280,
     alignSelf: "center",
   },
   introSection: {
     marginBottom: 12,
   },
   pageTitle: {
-    fontSize: 22,
+    fontSize: 26,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
+    lineHeight: 32,
     marginBottom: 4,
   },
   pageSubtitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   errorBanner: {
     backgroundColor: COLORS.dangerSoft,
@@ -2076,7 +2061,7 @@ const styles = StyleSheet.create({
   retryText: {
     color: "#FFFFFF",
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   sectionTitle: {
     fontSize: 17,
@@ -2106,7 +2091,7 @@ const styles = StyleSheet.create({
   },
   speakBtnText: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.accent,
   },
   speakBtnTextActive: {
@@ -2119,11 +2104,12 @@ const styles = StyleSheet.create({
   },
   spatialCard: {
     backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 10,
+    padding: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginTop: 6,
+    marginBottom: 16,
     gap: 10,
   },
   spatialHeader: {
@@ -2154,7 +2140,7 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   desktopLayoutWide: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "flex-start",
     gap: 32,
   },
@@ -2173,9 +2159,9 @@ const styles = StyleSheet.create({
   },
   photoCard: {
     backgroundColor: COLORS.card,
-    borderRadius: 16,
+    borderRadius: 10,
     overflow: "hidden",
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: COLORS.border,
   },
   photoImage: {
@@ -2207,13 +2193,26 @@ const styles = StyleSheet.create({
   },
   photoPillText: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   photoHint: {
     fontSize: 12,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
+  },
+  filterBarRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 12,
+  },
+  filterRowInline: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
   filterRow: {
     flexDirection: "row",
@@ -2224,7 +2223,7 @@ const styles = StyleSheet.create({
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: 6,
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -2235,7 +2234,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   filterChipTextActive: {
@@ -2265,29 +2264,28 @@ const styles = StyleSheet.create({
   addObjectCard: {
     flexDirection: "row",
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
     backgroundColor: COLORS.card,
-    padding: 8,
-    borderRadius: 12,
+    padding: 4,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   addInput: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === "web" ? 10 : 8,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     fontSize: 14,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: COLORS.card,
   },
   addBtn: {
     backgroundColor: COLORS.accent,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -2330,8 +2328,8 @@ const styles = StyleSheet.create({
   },
   objectCard: {
     backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 10,
+    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: 10,
@@ -2378,9 +2376,8 @@ const styles = StyleSheet.create({
   },
   assignedLabel: {
     fontSize: 11,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    letterSpacing: 0.5,
   },
   objectName: {
     fontSize: 17,
@@ -2391,10 +2388,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
+    gap: 4,
     flexShrink: 0,
     backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
   },
@@ -2406,7 +2403,7 @@ const styles = StyleSheet.create({
   },
   estadoBadgeText: {
     fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   estadoBadgeTextSuccess: {
@@ -2432,6 +2429,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  updatedLocationBox: {
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: "flex-end",
+  },
   assignedName: {
     fontSize: 17,
     fontFamily: "AtkinsonHyperlegible_700Bold",
@@ -2444,7 +2448,7 @@ const styles = StyleSheet.create({
   },
   motivoText: {
     fontSize: 14,
-    fontFamily: "AtkinsonHyperlegible_400Regular_Italic",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   objectActionsRow: {
@@ -2455,10 +2459,11 @@ const styles = StyleSheet.create({
   },
   chooseLocationBtn: {
     flex: 1,
+    minHeight: 36,
     backgroundColor: COLORS.text,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2516,7 +2521,7 @@ const styles = StyleSheet.create({
   },
   duplicadoCancelText: {
     fontSize: 14,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   duplicadoAddBtn: {
@@ -2536,7 +2541,7 @@ const styles = StyleSheet.create({
   },
   sugeridoTagText: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   sugeridosInfo: {
@@ -2564,10 +2569,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.dangerSoft,
   },
   iconActionBtn: {
+    minWidth: 36,
+    minHeight: 36,
     paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: 6,
     backgroundColor: COLORS.lightGray,
+    alignItems: "center",
+    justifyContent: "center",
   },
   iconActionText: {
     fontSize: 12,
@@ -2608,7 +2617,7 @@ const styles = StyleSheet.create({
   },
   zoneTagText: {
     fontSize: 11,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   zoneTagTextRoom: {
     color: COLORS.accent,
@@ -2642,12 +2651,12 @@ const styles = StyleSheet.create({
   },
   placedChipText: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   locEmpty: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_400Regular_Italic",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 4,
   },
@@ -2694,7 +2703,7 @@ const styles = StyleSheet.create({
   },
   modalCloseText: {
     fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   modalFilterRow: {
@@ -2745,12 +2754,12 @@ const styles = StyleSheet.create({
   },
   selectedCheck: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.accent,
   },
   selectArrow: {
     fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   lightboxBackdrop: {
@@ -2826,7 +2835,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     opacity: 0.85,
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
   voiceBanner: {
     position: 'absolute',

@@ -99,9 +99,9 @@ export default function GuardarPreferenciasScreen() {
     }
   };
 
-  const stay = `${new Date(session.entrada).toLocaleDateString()} — ${new Date(
+  const stay = `${new Date(session.entrada).toLocaleDateString('es-ES')} — ${new Date(
     session.salida
-  ).toLocaleDateString()}`;
+  ).toLocaleDateString('es-ES')}`;
 
   return (
     <View style={base.root}>
@@ -280,11 +280,11 @@ export default function GuardarPreferenciasScreen() {
 
                   <View style={styles.readonlyRow}>
                     <View style={styles.readonlyBox}>
-                      <Text style={base.infoLabel}>NÚMERO DE RESERVA</Text>
+                      <Text style={base.infoLabel}>Número de reserva</Text>
                       <Text style={base.infoName}>{session.reservaNumero}</Text>
                     </View>
                     <View style={styles.readonlyBox}>
-                      <Text style={base.infoLabel}>CORREO DE TU RESERVA</Text>
+                      <Text style={base.infoLabel}>Correo de tu reserva</Text>
                       <Text style={base.infoName}>{session.email}</Text>
                     </View>
                   </View>
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.successSoft,
   },
   formCard: {
-    gap: 14,
+    gap: 12,
   },
   formTitle: {
     fontSize: 17,

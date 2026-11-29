@@ -4,14 +4,14 @@ export const BUTTON_PADDING_VERTICAL = 16;
 
 // Misma paleta y estilos base que la pantalla del huésped (src/app/user/index.tsx)
 export const COLORS = {
-  background: "#F8F8F8",
+  background: "#F5F3F0",
   text: "#4A2D28",
   accent: "#BA0071",
   accentSoft: "#FDF2F8",
   card: "#FFFFFF",
-  border: "#E8DED8",
-  mutedText: "#5E433E",
-  lightGray: "#F0ECE9",
+  border: "#DDD5CE",
+  mutedText: "#63504B",
+  lightGray: "#ECE7E2",
   danger: "#C62828",
   dangerSoft: "#FFEBEE",
   success: "#2E7D32",
@@ -47,15 +47,14 @@ export const base = StyleSheet.create({
 
   // Barra superior
   topBar: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+    paddingHorizontal: 56,
+    paddingVertical: 12,
   },
   topBarInner: {
     width: "100%",
-    maxWidth: 1280,
     alignSelf: "center",
     flexDirection: "row",
     flexWrap: "wrap",
@@ -77,10 +76,10 @@ export const base = StyleSheet.create({
     flexBasis: "100%",
   },
   brand: {
-    fontSize: 20,
+    fontSize: 22,
     fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.accent,
-    letterSpacing: 3,
+    color: COLORS.text,
+    letterSpacing: -0.3,
   },
   roomBadge: {
     fontSize: 13,
@@ -89,43 +88,43 @@ export const base = StyleSheet.create({
     marginTop: 2,
   },
   logoutBtn: {
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 14,
-    paddingVertical: BUTTON_PADDING_VERTICAL,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 6,
   },
   logoutText: {
     color: COLORS.text,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     fontSize: 13,
   },
 
   // Página
   scrollContent: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 56,
     paddingVertical: 14,
   },
   pageContainer: {
     width: "100%",
-    maxWidth: 1280,
     alignSelf: "center",
   },
   introSection: {
     marginBottom: 12,
   },
   pageTitle: {
-    fontSize: 22,
+    fontSize: 26,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
+    lineHeight: 32,
     marginBottom: 4,
   },
   pageSubtitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   sectionTitle: {
     fontSize: 17,
@@ -241,8 +240,8 @@ export const base = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 10,
+    padding: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: 10,
@@ -301,7 +300,7 @@ export const base = StyleSheet.create({
   },
   motivoText: {
     fontSize: 14,
-    fontFamily: "AtkinsonHyperlegible_400Regular_Italic",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   tag: {
@@ -312,7 +311,7 @@ export const base = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
 
@@ -321,11 +320,11 @@ export const base = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 5,
+    gap: 4,
     flexShrink: 0,
     backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 11,
-    paddingVertical: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
     borderRadius: 999,
   },
   estadoBadgeSuccess: {
@@ -416,7 +415,7 @@ export const base = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   chipTextActive: {

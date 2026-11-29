@@ -98,7 +98,7 @@ export default function PerfilScreen() {
         objeto: objMap.get(p.objeto_id) ?? 'Objeto',
         sitio: locMap.get(p.localizacion_id) ?? 'Sin sitio',
       }))
-      .sort((a, b) => a.objeto.localeCompare(b.objeto));
+      .sort((a, b) => a.objeto.localeCompare(b.objeto, 'es'));
   }, [preferencias, objetos, localizaciones]);
 
   if (isLoading) {
