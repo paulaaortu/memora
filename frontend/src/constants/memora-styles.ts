@@ -1,5 +1,7 @@
 import { Platform, StyleSheet } from "react-native";
 
+export const BUTTON_PADDING_VERTICAL = 16;
+
 // Misma paleta y estilos base que la pantalla del huésped (src/app/user/index.tsx)
 export const COLORS = {
   background: "#F8F8F8",
@@ -77,7 +79,7 @@ export const base = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
   },
   logoutText: {
@@ -157,7 +159,7 @@ export const base = StyleSheet.create({
   retryBtn: {
     backgroundColor: COLORS.danger,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 6,
   },
   retryText: {
@@ -341,7 +343,7 @@ export const base = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.text,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -354,7 +356,7 @@ export const base = StyleSheet.create({
   accentBtn: {
     backgroundColor: COLORS.accent,
     paddingHorizontal: 15,
-    paddingVertical: 10,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
@@ -370,7 +372,7 @@ export const base = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
     backgroundColor: COLORS.lightGray,
   },
@@ -458,7 +460,7 @@ export const base = StyleSheet.create({
   modalCloseBtn: {
     backgroundColor: COLORS.lightGray,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
   },
   modalCloseText: {

@@ -13,7 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useCuentaHuesped } from '../../hooks/use-cuenta-huesped';
 import { supabase } from '../../services/supabase';
-import { COLORS, base } from '../../constants/memora-styles';
+import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../constants/memora-styles';
 
 interface PreferenciaRow {
   id: string;
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   fullBtn: {
     flex: 0,
     alignSelf: 'stretch',
-    paddingVertical: 12,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
   },
   rowDivider: {
     marginVertical: 8,
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   actionBtn: {
     alignSelf: 'flex-start',
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
   },
   inlineError: {
     backgroundColor: COLORS.dangerSoft,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   dangerBtn: {
     backgroundColor: COLORS.danger,
     paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',

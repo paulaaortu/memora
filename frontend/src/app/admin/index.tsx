@@ -13,7 +13,7 @@ import { Redirect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { supabase } from "../../services/supabase";
 import { useAdminSession } from "../../hooks/use-admin-session";
-import { COLORS, base } from "../../constants/memora-styles";
+import { BUTTON_PADDING_VERTICAL, COLORS, base } from "../../constants/memora-styles";
 
 interface ReservaRow {
   id: string;
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   openBtn: {
     flex: 0,
     fontSize: 20,
-    paddingVertical: 18,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     paddingHorizontal: 20,
   },
 });

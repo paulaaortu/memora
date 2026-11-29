@@ -13,7 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useCuentaHuesped } from '../../hooks/use-cuenta-huesped';
 import { supabase } from '../../services/supabase';
-import { COLORS, base } from '../../constants/memora-styles';
+import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../constants/memora-styles';
 
 type Choice = 'no' | 'si' | null;
 
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   fullBtn: {
     flex: 0,
     alignSelf: 'stretch',
-    paddingVertical: 12,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
     marginBottom: 12,
   },
   doneCard: {

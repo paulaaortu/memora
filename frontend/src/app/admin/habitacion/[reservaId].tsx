@@ -17,7 +17,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../../../services/supabase';
 import { useAdminSession } from '../../../hooks/use-admin-session';
-import { COLORS, base } from '../../../constants/memora-styles';
+import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../../constants/memora-styles';
 
 type Rel<T> = T | T[] | null;
 const one = <T,>(rel: Rel<T>): T | null => (Array.isArray(rel) ? rel[0] ?? null : rel);
@@ -1119,6 +1119,6 @@ const styles = StyleSheet.create({
   modalSaveBtn: {
     flex: 0,
     marginTop: 16,
-    paddingVertical: 10,
+    paddingVertical: BUTTON_PADDING_VERTICAL,
   },
 });
