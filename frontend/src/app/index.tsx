@@ -19,6 +19,8 @@ export default function HomeScreen() {
     return <Redirect href="/login" />;
   }
 
+  return <Redirect href="/user" />;
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>

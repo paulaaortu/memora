@@ -33,7 +33,7 @@ export default function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!isLoading && session) {
-    return <Redirect href="/" />;
+    return <Redirect href="/user" />;
   }
 
   const handleLogin = async () => {
@@ -56,7 +56,7 @@ export default function LoginScreen() {
 
     try {
       await login(cleanReserva, cleanEmail);
-      router.replace('/');
+      router.replace('/user');
     } catch (err: any) {
       setError(err?.message || 'No se pudo validar tu reserva. Intenta de nuevo.');
     } finally {
