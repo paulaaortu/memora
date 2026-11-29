@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -8,40 +8,41 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
   useWindowDimensions,
-} from 'react-native';
-import { Redirect } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useAuth } from '../../context/AuthContext';
-import { supabase } from '../../services/supabase';
+} from "react-native";
+import { Redirect, useRouter } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useAuth } from "../../context/AuthContext";
+import { useCuentaHuesped } from "../../hooks/use-cuenta-huesped";
+import { supabase } from "../../services/supabase";
 
 const COLORS = {
-  background: '#F8F8F8',
-  text: '#4A2D28',
-  accent: '#BA0071',
-  accentSoft: '#FDF2F8',
-  card: '#FFFFFF',
-  border: '#E8DED8',
-  mutedText: '#5E433E',
-  lightGray: '#F0ECE9',
-  danger: '#C62828',
-  dangerSoft: '#FFEBEE',
-  success: '#2E7D32',
-  successSoft: '#E8F5E9',
-  warning: '#8A4F00',
-  warningSoft: '#FFF8E1',
+  background: "#F8F8F8",
+  text: "#4A2D28",
+  accent: "#BA0071",
+  accentSoft: "#FDF2F8",
+  card: "#FFFFFF",
+  border: "#E8DED8",
+  mutedText: "#5E433E",
+  lightGray: "#F0ECE9",
+  danger: "#C62828",
+  dangerSoft: "#FFEBEE",
+  success: "#2E7D32",
+  successSoft: "#E8F5E9",
+  warning: "#8A4F00",
+  warningSoft: "#FFF8E1",
 };
 
-const ROOM_IMAGE = require('../../../assets/images/habitacion.jpg');
-const BATHROOM_IMAGE = require('../../../assets/images/bano.jpg');
+const ROOM_IMAGE = require("../../../assets/images/habitacion.jpg");
+const BATHROOM_IMAGE = require("../../../assets/images/bano.jpg");
 
 interface Localizacion {
   id: string;
   habitacion_id: string;
+  tipo?: string | null;
   nombre: string;
   descripcion_voz: string | null;
   nfc_uid: string | null;
@@ -64,36 +65,38 @@ interface Preferencia {
   actualizado_en: string;
 }
 
-type ZoneFilter = 'todas' | 'habitacion' | 'bano';
+type ZoneFilter = "todas" | "habitacion" | "bano";
 
 function isBathroomLocation(loc: Localizacion): boolean {
-  const text = `${loc.nombre} ${loc.descripcion_voz ?? ''}`
+  const text = `${loc.nombre} ${loc.descripcion_voz ?? ""}`
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
   return (
-    text.includes('bano') ||
-    text.includes('ducha') ||
-    text.includes('lavabo') ||
-    text.includes('aseo') ||
-    text.includes('wc')
+    text.includes("bano") ||
+    text.includes("ducha") ||
+    text.includes("lavabo") ||
+    text.includes("aseo") ||
+    text.includes("wc")
   );
 }
 
 function getTipoLabel(loc: Localizacion): string {
-  return isBathroomLocation(loc) ? 'Baño' : 'Habitación';
+  return isBathroomLocation(loc) ? "Baño" : "Habitación";
 }
 
 function formatEstadoLabel(estado: string): string {
-  return estado
-    .replace(/_/g, ' ')
-    .replace(/^\w/, (c) => c.toUpperCase());
+  return estado.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export default function UserHomeScreen() {
   const { session, isLoading: authLoading, logout } = useAuth();
-  const { width } = useWindowDimensions();
+  const router = useRouter();
+  const cuenta = useCuentaHuesped(session);
+  const { width, height: windowHeight } = useWindowDimensions();
   const isWide = width >= 760;
+  // Dos columnas de objetos solo si caben junto a la columna de fotos
+  const isDesktop = width >= 1100;
 
   const [objetos, setObjetos] = useState<Objeto[]>([]);
   const [localizaciones, setLocalizaciones] = useState<Localizacion[]>([]);
@@ -104,33 +107,37 @@ export default function UserHomeScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  const [zoneFilter, setZoneFilter] = useState<ZoneFilter>('todas');
-  const [newObjectName, setNewObjectName] = useState('');
+  const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("todas");
+  const [newObjectName, setNewObjectName] = useState("");
   const [addingObject, setAddingObject] = useState(false);
 
   const [pickerVisible, setPickerVisible] = useState(false);
   const [selectedObjeto, setSelectedObjeto] = useState<Objeto | null>(null);
-  const [pickerZone, setPickerZone] = useState<ZoneFilter>('todas');
-  const [enlargedImage, setEnlargedImage] = useState<{ title: string; source: any } | null>(null);
+  const [pickerZone, setPickerZone] = useState<ZoneFilter>("todas");
+  const [enlargedImage, setEnlargedImage] = useState<{
+    title: string;
+    source: any;
+  } | null>(null);
   useEffect(() => {
     if (!session?.reservaId) return;
 
     const channel = supabase
-      .channel(`preferencias-${session.reservaId}`)
+      // Nombre único por pantalla: Supabase reutiliza los canales con el mismo nombre
+      .channel(`preferencias-${session.reservaId}-${Math.random().toString(36).slice(2)}`)
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'preferencias',
+          event: "*",
+          schema: "public",
+          table: "preferencias",
           filter: `reserva_id=eq.${session.reservaId}`,
         },
         (payload) => {
-          console.log('Cambio recibido:', payload);
+          console.log("Cambio recibido:", payload);
 
           // Volver a consultar los datos para actualizar la pantalla
           fetchData();
-        }
+        },
       )
       .subscribe();
 
@@ -145,32 +152,36 @@ export default function UserHomeScreen() {
     try {
       const [locRes, objRes, prefRes] = await Promise.all([
         supabase
-          .from('localizaciones')
-          .select('id, habitacion_id, nombre, descripcion_voz, nfc_uid')
-          .eq('habitacion_id', session.habitacionId)
-          .order('nombre', { ascending: true }),
+          .from("localizaciones")
+          .select("id, habitacion_id, nombre, descripcion_voz, nfc_uid")
+          .eq("habitacion_id", session.habitacionId)
+          .order("nombre", { ascending: true }),
         supabase
-          .from('objetos')
-          .select('id, nombre, reserva_id')
+          .from("objetos")
+          .select("id, nombre, reserva_id")
           .or(`reserva_id.eq.${session.reservaId},reserva_id.is.null`)
-          .order('nombre', { ascending: true }),
+          .order("nombre", { ascending: true }),
         supabase
-          .from('preferencias')
+          .from("preferencias")
           .select(
-            'id, reserva_id, objeto_id, localizacion_id, estado, localizacion_actual_id, motivo, actualizado_en'
+            "id, reserva_id, objeto_id, localizacion_id, estado, localizacion_actual_id, motivo, actualizado_en",
           )
-          .eq('reserva_id', session.reservaId),
+          .eq("reserva_id", session.reservaId),
       ]);
 
-      if (locRes.error) throw new Error(`Localizaciones: ${locRes.error.message}`);
+      if (locRes.error)
+        throw new Error(`Localizaciones: ${locRes.error.message}`);
       if (objRes.error) throw new Error(`Objetos: ${objRes.error.message}`);
-      if (prefRes.error) throw new Error(`Preferencias: ${prefRes.error.message}`);
+      if (prefRes.error)
+        throw new Error(`Preferencias: ${prefRes.error.message}`);
 
       setLocalizaciones((locRes.data as Localizacion[]) || []);
       setObjetos((objRes.data as Objeto[]) || []);
       setPreferencias((prefRes.data as Preferencia[]) || []);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Error al cargar los datos de tu habitación.');
+      setErrorMsg(
+        err?.message || "Error al cargar los datos de tu habitación.",
+      );
     } finally {
       setLoadingData(false);
       setRefreshing(false);
@@ -201,23 +212,23 @@ export default function UserHomeScreen() {
 
   const roomLocations = useMemo(
     () => localizaciones.filter((l) => !isBathroomLocation(l)),
-    [localizaciones]
+    [localizaciones],
   );
 
   const bathroomLocations = useMemo(
     () => localizaciones.filter((l) => isBathroomLocation(l)),
-    [localizaciones]
+    [localizaciones],
   );
 
   const visibleLocations = useMemo(() => {
-    if (zoneFilter === 'habitacion') return roomLocations;
-    if (zoneFilter === 'bano') return bathroomLocations;
+    if (zoneFilter === "habitacion") return roomLocations;
+    if (zoneFilter === "bano") return bathroomLocations;
     return localizaciones;
   }, [zoneFilter, roomLocations, bathroomLocations, localizaciones]);
 
   const pickerLocations = useMemo(() => {
-    if (pickerZone === 'habitacion') return roomLocations;
-    if (pickerZone === 'bano') return bathroomLocations;
+    if (pickerZone === "habitacion") return roomLocations;
+    if (pickerZone === "bano") return bathroomLocations;
     return localizaciones;
   }, [pickerZone, roomLocations, bathroomLocations, localizaciones]);
 
@@ -247,14 +258,14 @@ export default function UserHomeScreen() {
   }, [preferencias, objetos]);
 
   const filteredObjetos = useMemo(() => {
-    if (zoneFilter === 'todas') return objetos;
+    if (zoneFilter === "todas") return objetos;
     return objetos.filter((obj) => {
       const pref = prefByObjetoId.get(obj.id);
       if (!pref) return true; // mostrar también los aún sin asignar
       const loc = locMap.get(pref.localizacion_id);
       if (!loc) return true;
       const isBath = isBathroomLocation(loc);
-      return zoneFilter === 'bano' ? isBath : !isBath;
+      return zoneFilter === "bano" ? isBath : !isBath;
     });
   }, [objetos, zoneFilter, prefByObjetoId, locMap]);
 
@@ -289,22 +300,22 @@ export default function UserHomeScreen() {
     try {
       if (existing) {
         const { data, error } = await supabase
-          .from('preferencias')
+          .from("preferencias")
           .update({
             localizacion_id: localizacion.id,
             actualizado_en: new Date().toISOString(),
           })
-          .eq('id', existing.id)
+          .eq("id", existing.id)
           .select()
           .single();
 
         if (error) throw error;
         setPreferencias((prev) =>
-          prev.map((p) => (p.id === existing.id ? (data as Preferencia) : p))
+          prev.map((p) => (p.id === existing.id ? (data as Preferencia) : p)),
         );
       } else {
         const { data, error } = await supabase
-          .from('preferencias')
+          .from("preferencias")
           .insert({
             reserva_id: session.reservaId,
             objeto_id: objetoId,
@@ -317,7 +328,7 @@ export default function UserHomeScreen() {
         setPreferencias((prev) => [...prev, data as Preferencia]);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo guardar la localización.');
+      setErrorMsg(err?.message || "No se pudo guardar la localización.");
     } finally {
       setSavingId(null);
       setSelectedObjeto(null);
@@ -332,14 +343,14 @@ export default function UserHomeScreen() {
     setErrorMsg(null);
     try {
       const { error } = await supabase
-        .from('preferencias')
+        .from("preferencias")
         .delete()
-        .eq('id', existing.id);
+        .eq("id", existing.id);
 
       if (error) throw error;
       setPreferencias((prev) => prev.filter((p) => p.id !== existing.id));
     } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo quitar la localización.');
+      setErrorMsg(err?.message || "No se pudo quitar la localización.");
     } finally {
       setSavingId(null);
     }
@@ -353,21 +364,23 @@ export default function UserHomeScreen() {
     setErrorMsg(null);
     try {
       const { data, error } = await supabase
-        .from('objetos')
+        .from("objetos")
         .insert({
           nombre: trimmed,
           reserva_id: session.reservaId,
         })
-        .select('id, nombre, reserva_id')
+        .select("id, nombre, reserva_id")
         .single();
 
       if (error) throw error;
       setObjetos((prev) =>
-        [...prev, data as Objeto].sort((a, b) => a.nombre.localeCompare(b.nombre))
+        [...prev, data as Objeto].sort((a, b) =>
+          a.nombre.localeCompare(b.nombre),
+        ),
       );
-      setNewObjectName('');
+      setNewObjectName("");
     } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo añadir el objeto.');
+      setErrorMsg(err?.message || "No se pudo añadir el objeto.");
     } finally {
       setAddingObject(false);
     }
@@ -382,19 +395,22 @@ export default function UserHomeScreen() {
       const existingPref = prefByObjetoId.get(objeto.id);
       if (existingPref) {
         const { error: prefErr } = await supabase
-          .from('preferencias')
+          .from("preferencias")
           .delete()
-          .eq('id', existingPref.id);
+          .eq("id", existingPref.id);
         if (prefErr) throw prefErr;
       }
 
-      const { error } = await supabase.from('objetos').delete().eq('id', objeto.id);
+      const { error } = await supabase
+        .from("objetos")
+        .delete()
+        .eq("id", objeto.id);
       if (error) throw error;
 
       setPreferencias((prev) => prev.filter((p) => p.objeto_id !== objeto.id));
       setObjetos((prev) => prev.filter((o) => o.id !== objeto.id));
     } catch (err: any) {
-      setErrorMsg(err?.message || 'No se pudo eliminar el objeto.');
+      setErrorMsg(err?.message || "No se pudo eliminar el objeto.");
     } finally {
       setSavingId(null);
     }
@@ -408,18 +424,71 @@ export default function UserHomeScreen() {
           <View>
             <Text style={styles.brand}>MEMORA</Text>
             <Text style={styles.roomBadge}>
-              Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
+              Habitación {session.habitacionNumero} · Reserva{" "}
+              {session.reservaNumero}
             </Text>
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.logoutBtn, pressed && styles.pressed]}
-            onPress={logout}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+            }}
           >
-            <Text style={styles.logoutText}>Cerrar Sesión</Text>
-          </Pressable>
+            {cuenta.loading ? null : cuenta.tieneCuenta ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.logoutBtn,
+                  { flexDirection: "row", alignItems: "center", gap: 6 },
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => router.push("/user/perfil")}
+                accessibilityRole="button"
+                accessibilityLabel={`Mi perfil${cuenta.nombre ? ` de ${cuenta.nombre}` : ""}`}
+              >
+                <MaterialIcons
+                  name="account-circle"
+                  size={20}
+                  color={COLORS.text}
+                />
+                <Text style={styles.logoutText}>
+                  {cuenta.nombre ? `Hola, ${cuenta.nombre}` : "Mi cuenta"}
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.logoutBtn,
+                  { flexDirection: "row", alignItems: "center", gap: 6 },
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => router.push("/user/guardar-preferencias")}
+                accessibilityRole="button"
+                accessibilityLabel="Guardar mis preferencias para futuras estancias"
+              >
+                <MaterialIcons
+                  name="bookmark-border"
+                  size={18}
+                  color={COLORS.text}
+                />
+                <Text style={styles.logoutText}>Guardar preferencias</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.logoutBtn,
+                pressed && styles.pressed,
+              ]}
+              onPress={logout}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar sesión"
+            >
+              <Text style={styles.logoutText}>Cerrar Sesión</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -446,7 +515,10 @@ export default function UserHomeScreen() {
               <Text style={styles.errorBannerText}>{errorMsg}</Text>
               <Pressable
                 onPress={fetchData}
-                style={({ pressed }) => [styles.retryBtn, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.retryBtn,
+                  pressed && styles.pressed,
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Reintentar carga de datos"
               >
@@ -455,7 +527,9 @@ export default function UserHomeScreen() {
             </View>
           ) : null}
 
-          <View style={[styles.desktopLayout, isWide && styles.desktopLayoutWide]}>
+          <View
+            style={[styles.desktopLayout, isWide && styles.desktopLayoutWide]}
+          >
             {/* Fotos de Habitación y Baño (derecha en portátil) */}
             <View style={isWide ? styles.desktopRightCol : undefined}>
               <Text style={styles.sectionTitle} accessibilityRole="header">
@@ -467,7 +541,12 @@ export default function UserHomeScreen() {
                     styles.photoCard,
                     pressed && styles.pressed,
                   ]}
-                  onPress={() => setEnlargedImage({ title: 'Habitación', source: ROOM_IMAGE })}
+                  onPress={() =>
+                    setEnlargedImage({
+                      title: "Habitación",
+                      source: ROOM_IMAGE,
+                    })
+                  }
                   accessibilityRole="button"
                   accessibilityLabel="Ampliar fotografía de la habitación"
                 >
@@ -488,7 +567,9 @@ export default function UserHomeScreen() {
                     styles.photoCard,
                     pressed && styles.pressed,
                   ]}
-                  onPress={() => setEnlargedImage({ title: 'Baño', source: BATHROOM_IMAGE })}
+                  onPress={() =>
+                    setEnlargedImage({ title: "Baño", source: BATHROOM_IMAGE })
+                  }
                   accessibilityRole="button"
                   accessibilityLabel="Ampliar fotografía del baño"
                 >
@@ -514,7 +595,8 @@ export default function UserHomeScreen() {
                   Organiza tus pertenencias
                 </Text>
                 <Text style={styles.pageSubtitle}>
-                  Estancia:   {new Date(session.entrada).toLocaleDateString()} — {new Date(session.salida).toLocaleDateString()}.
+                  Estancia: {new Date(session.entrada).toLocaleDateString()} —{" "}
+                  {new Date(session.salida).toLocaleDateString()}.
                 </Text>
               </View>
 
@@ -522,9 +604,15 @@ export default function UserHomeScreen() {
               <View style={styles.filterRow} accessibilityRole="tablist">
                 {(
                   [
-                    { key: 'todas', label: `Todas (${localizaciones.length})` },
-                    { key: 'habitacion', label: `Habitación (${roomLocations.length})` },
-                    { key: 'bano', label: `Baño (${bathroomLocations.length})` },
+                    { key: "todas", label: `Todas (${localizaciones.length})` },
+                    {
+                      key: "habitacion",
+                      label: `Habitación (${roomLocations.length})`,
+                    },
+                    {
+                      key: "bano",
+                      label: `Baño (${bathroomLocations.length})`,
+                    },
                   ] as const
                 ).map((tab) => {
                   const active = zoneFilter === tab.key;
@@ -541,7 +629,12 @@ export default function UserHomeScreen() {
                       accessibilityLabel={`Filtrar por ${tab.label}`}
                       accessibilityState={{ selected: active }}
                     >
-                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          active && styles.filterChipTextActive,
+                        ]}
+                      >
                         {tab.label}
                       </Text>
                     </Pressable>
@@ -552,14 +645,21 @@ export default function UserHomeScreen() {
               {loadingData ? (
                 <View style={styles.loadingCard}>
                   <ActivityIndicator size="large" color={COLORS.accent} />
-                  <Text style={styles.loadingText}>Cargando objetos y localizaciones...</Text>
+                  <Text style={styles.loadingText}>
+                    Cargando objetos y localizaciones...
+                  </Text>
                 </View>
               ) : (
-                <View style={[styles.mainColumns, isWide && styles.mainColumnsWide]}>
+                <View
+                  style={[styles.mainColumns, isWide && styles.mainColumnsWide]}
+                >
                   {/* Columna de Objetos */}
                   <View style={[styles.column, isWide && styles.columnMain]}>
                     <View style={styles.sectionHeaderRow}>
-                      <Text style={styles.sectionTitle} accessibilityRole="header">
+                      <Text
+                        style={styles.sectionTitle}
+                        accessibilityRole="header"
+                      >
                         Tus Objetos ({filteredObjetos.length})
                       </Text>
                     </View>
@@ -580,14 +680,17 @@ export default function UserHomeScreen() {
                       <Pressable
                         style={({ pressed }) => [
                           styles.addBtn,
-                          (!newObjectName.trim() || addingObject) && styles.btnDisabled,
+                          (!newObjectName.trim() || addingObject) &&
+                            styles.btnDisabled,
                           pressed && styles.pressed,
                         ]}
                         onPress={handleAddObject}
                         disabled={!newObjectName.trim() || addingObject}
                         accessibilityRole="button"
                         accessibilityLabel="Añadir objeto personal"
-                        accessibilityState={{ disabled: !newObjectName.trim() || addingObject }}
+                        accessibilityState={{
+                          disabled: !newObjectName.trim() || addingObject,
+                        }}
                       >
                         {addingObject ? (
                           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -599,16 +702,26 @@ export default function UserHomeScreen() {
 
                     {filteredObjetos.length === 0 ? (
                       <View style={styles.emptyCard}>
-                        <Text style={styles.emptyTitle}>No hay objetos registrados</Text>
+                        <Text style={styles.emptyTitle}>
+                          No hay objetos registrados
+                        </Text>
                         <Text style={styles.emptySubtitle}>
-                          Añade un objeto arriba para indicar dónde prefieres guardarlo.
+                          Añade un objeto arriba para indicar dónde prefieres
+                          guardarlo.
                         </Text>
                       </View>
                     ) : (
-                      <View style={[styles.objectsGrid, isWide && styles.objectsGridWide]}>
+                      <View
+                        style={[
+                          styles.objectsGrid,
+                          isDesktop && styles.objectsGridWide,
+                        ]}
+                      >
                         {filteredObjetos.map((obj) => {
                           const pref = prefByObjetoId.get(obj.id);
-                          const assignedLoc = pref ? locMap.get(pref.localizacion_id) : undefined;
+                          const assignedLoc = pref
+                            ? locMap.get(pref.localizacion_id)
+                            : undefined;
                           const currentLoc = pref?.localizacion_actual_id
                             ? locMap.get(pref.localizacion_actual_id)
                             : undefined;
@@ -618,15 +731,22 @@ export default function UserHomeScreen() {
                           return (
                             <View
                               key={obj.id}
-                              style={[styles.objectCard, isWide && styles.objectCardGrid]}
+                              style={[
+                                styles.objectCard,
+                                isDesktop && styles.objectCardGrid,
+                              ]}
                             >
                               <View style={styles.cardBody}>
                                 <View style={styles.objectTopRow}>
                                   <View style={styles.objectTitleWrap}>
-                                    <Text style={styles.objectName}>{obj.nombre}</Text>
+                                    <Text style={styles.objectName}>
+                                      {obj.nombre}
+                                    </Text>
                                     {isCustom ? (
                                       <View style={styles.customTag}>
-                                        <Text style={styles.customTagText}>Personal</Text>
+                                        <Text style={styles.customTagText}>
+                                          Personal
+                                        </Text>
                                       </View>
                                     ) : null}
                                   </View>
@@ -635,17 +755,21 @@ export default function UserHomeScreen() {
                                     (() => {
                                       const estadoNorm = pref.estado
                                         .toLowerCase()
-                                        .replace(/_/g, ' ')
+                                        .replace(/_/g, " ")
                                         .trim();
-                                      const isEnSitio = estadoNorm === 'en sitio';
+                                      const isEnSitio =
+                                        estadoNorm === "en sitio";
                                       const isFueraOMovido =
-                                        estadoNorm.includes('movido') || estadoNorm.includes('fuera');
+                                        estadoNorm.includes("movido") ||
+                                        estadoNorm.includes("fuera");
                                       return (
                                         <View
                                           style={[
                                             styles.estadoBadge,
-                                            isEnSitio && styles.estadoBadgeSuccess,
-                                            isFueraOMovido && styles.estadoBadgeDanger,
+                                            isEnSitio &&
+                                              styles.estadoBadgeSuccess,
+                                            isFueraOMovido &&
+                                              styles.estadoBadgeDanger,
                                           ]}
                                         >
                                           {isEnSitio ? (
@@ -665,8 +789,10 @@ export default function UserHomeScreen() {
                                           <Text
                                             style={[
                                               styles.estadoBadgeText,
-                                              isEnSitio && styles.estadoBadgeTextSuccess,
-                                              isFueraOMovido && styles.estadoBadgeTextDanger,
+                                              isEnSitio &&
+                                                styles.estadoBadgeTextSuccess,
+                                              isFueraOMovido &&
+                                                styles.estadoBadgeTextDanger,
                                             ]}
                                           >
                                             {formatEstadoLabel(pref.estado)}
@@ -676,7 +802,9 @@ export default function UserHomeScreen() {
                                     })()
                                   ) : (
                                     <View style={styles.unassignedBadge}>
-                                      <Text style={styles.unassignedBadgeText}>Sin asignar</Text>
+                                      <Text style={styles.unassignedBadgeText}>
+                                        Sin asignar
+                                      </Text>
                                     </View>
                                   )}
                                 </View>
@@ -692,22 +820,31 @@ export default function UserHomeScreen() {
                                     />
                                     <View style={styles.locationTextWrap}>
                                       {assignedLoc ? (
-                                        <Text style={styles.assignedName}>{assignedLoc.nombre}</Text>
+                                        <Text style={styles.assignedName}>
+                                          {assignedLoc.nombre}
+                                        </Text>
                                       ) : (
-                                        <Text style={styles.noLocationText}>Sin ubicación elegida</Text>
+                                        <Text style={styles.noLocationText}>
+                                          Sin ubicación elegida
+                                        </Text>
                                       )}
                                     </View>
                                   </View>
 
                                   {currentLoc ? (
                                     <View style={styles.locationRow}>
-
                                       <View style={styles.locationTextWrap}>
-                                        <Text style={styles.assignedLabel}>Localizacion actualizada</Text>
-                                        <Text style={styles.assignedName}>{currentLoc.nombre}</Text>
+                                        <Text style={styles.assignedLabel}>
+                                          Localizacion actualizada
+                                        </Text>
+                                        <Text style={styles.assignedName}>
+                                          {currentLoc.nombre}
+                                        </Text>
                                       </View>
                                       {pref?.motivo ? (
-                                        <Text style={styles.motivoText}>Motivo: {pref.motivo}</Text>
+                                        <Text style={styles.motivoText}>
+                                          Motivo: {pref.motivo}
+                                        </Text>
                                       ) : null}
                                     </View>
                                   ) : null}
@@ -726,14 +863,19 @@ export default function UserHomeScreen() {
                                   onPress={() => handleOpenPicker(obj)}
                                   disabled={isSaving}
                                   accessibilityRole="button"
-                                  accessibilityLabel={`${assignedLoc ? 'Cambiar' : 'Elegir'} ubicación para ${obj.nombre}`}
+                                  accessibilityLabel={`${assignedLoc ? "Cambiar" : "Elegir"} ubicación para ${obj.nombre}`}
                                   accessibilityState={{ disabled: isSaving }}
                                 >
                                   {isSaving ? (
-                                    <ActivityIndicator size="small" color="#FFFFFF" />
+                                    <ActivityIndicator
+                                      size="small"
+                                      color="#FFFFFF"
+                                    />
                                   ) : (
                                     <Text style={styles.chooseLocationBtnText}>
-                                      {assignedLoc ? 'Cambiar ubicación' : 'Elegir ubicación'}
+                                      {assignedLoc
+                                        ? "Cambiar ubicación"
+                                        : "Elegir ubicación"}
                                     </Text>
                                   )}
                                 </Pressable>
@@ -765,13 +907,17 @@ export default function UserHomeScreen() {
                                       styles.deleteBtn,
                                       pressed && styles.pressed,
                                     ]}
-                                    onPress={() => handleDeleteCustomObject(obj)}
+                                    onPress={() =>
+                                      handleDeleteCustomObject(obj)
+                                    }
                                     disabled={isSaving}
                                     accessibilityRole="button"
                                     accessibilityLabel={`Eliminar objeto ${obj.nombre}`}
                                     accessibilityState={{ disabled: isSaving }}
                                   >
-                                    <Text style={styles.deleteBtnText}>Eliminar</Text>
+                                    <Text style={styles.deleteBtnText}>
+                                      Eliminar
+                                    </Text>
                                   </Pressable>
                                 ) : null}
                               </View>
@@ -802,11 +948,16 @@ export default function UserHomeScreen() {
                 <Text style={styles.modalTitle} accessibilityRole="header">
                   ¿Dónde quieres colocarlo?
                 </Text>
-                <Text style={styles.modalSubtitle}>{selectedObjeto?.nombre}</Text>
+                <Text style={styles.modalSubtitle}>
+                  {selectedObjeto?.nombre}
+                </Text>
               </View>
               <Pressable
                 onPress={() => setPickerVisible(false)}
-                style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.modalCloseBtn,
+                  pressed && styles.pressed,
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar selector de localización"
               >
@@ -817,9 +968,9 @@ export default function UserHomeScreen() {
             <View style={styles.modalFilterRow} accessibilityRole="tablist">
               {(
                 [
-                  { key: 'todas', label: 'Todas' },
-                  { key: 'habitacion', label: 'Habitación' },
-                  { key: 'bano', label: 'Baño' },
+                  { key: "todas", label: "Todas" },
+                  { key: "habitacion", label: "Habitación" },
+                  { key: "bano", label: "Baño" },
                 ] as const
               ).map((tab) => {
                 const active = pickerZone === tab.key;
@@ -836,7 +987,12 @@ export default function UserHomeScreen() {
                     accessibilityLabel={`Filtrar por ${tab.label}`}
                     accessibilityState={{ selected: active }}
                   >
-                    <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                    <Text
+                      style={[
+                        styles.filterChipText,
+                        active && styles.filterChipTextActive,
+                      ]}
+                    >
                       {tab.label}
                     </Text>
                   </Pressable>
@@ -867,18 +1023,20 @@ export default function UserHomeScreen() {
                       ]}
                       onPress={() => handleSelectLocation(loc)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? 'Baño' : 'Habitación'}${isSelected ? ', seleccionada actualmente' : ''}`}
+                      accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? "Baño" : "Habitación"}${isSelected ? ", seleccionada actualmente" : ""}`}
                       accessibilityState={{ selected: isSelected }}
                     >
                       <View style={{ flex: 1 }}>
                         <View style={styles.modalLocTop}>
                           <Text style={styles.modalLocName}>{loc.nombre}</Text>
                           <Text style={styles.modalLocZone}>
-                            {isBath ? 'Baño' : 'Habitación'}
+                            {isBath ? "Baño" : "Habitación"}
                           </Text>
                         </View>
                         {loc.descripcion_voz ? (
-                          <Text style={styles.modalLocDesc}>{loc.descripcion_voz}</Text>
+                          <Text style={styles.modalLocDesc}>
+                            {loc.descripcion_voz}
+                          </Text>
                         ) : null}
                       </View>
                       {isSelected ? (
@@ -910,7 +1068,10 @@ export default function UserHomeScreen() {
               </Text>
               <Pressable
                 onPress={() => setEnlargedImage(null)}
-                style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.modalCloseBtn,
+                  pressed && styles.pressed,
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar imagen ampliada"
               >
@@ -920,7 +1081,11 @@ export default function UserHomeScreen() {
             {enlargedImage ? (
               <Image
                 source={enlargedImage.source}
-                style={styles.lightboxImage}
+                style={[
+                  styles.lightboxImage,
+                  // Que la foto quepa también en móviles y en horizontal
+                  { height: Math.min(460, windowHeight * 0.6) },
+                ]}
                 resizeMode="contain"
                 accessible={true}
                 accessibilityLabel={`Fotografía ampliada de ${enlargedImage.title}`}
@@ -944,15 +1109,15 @@ const styles = StyleSheet.create({
   center: {
     flex: 1,
     backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   loadingText: {
     marginTop: 12,
     color: COLORS.mutedText,
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   topBar: {
     backgroundColor: COLORS.card,
@@ -962,23 +1127,25 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   topBarInner: {
-    width: '100%',
+    width: "100%",
     maxWidth: 1280,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignSelf: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: 8,
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 12,
   },
   brand: {
     fontSize: 20,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.accent,
     letterSpacing: 3,
   },
   roomBadge: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 2,
   },
@@ -992,7 +1159,7 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     color: COLORS.text,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     fontSize: 13,
   },
   scrollContent: {
@@ -1000,22 +1167,22 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   pageContainer: {
-    width: '100%',
+    width: "100%",
     maxWidth: 1280,
-    alignSelf: 'center',
+    alignSelf: "center",
   },
   introSection: {
     marginBottom: 12,
   },
   pageTitle: {
     fontSize: 22,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     marginBottom: 4,
   },
   pageSubtitle: {
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     lineHeight: 20,
   },
@@ -1026,16 +1193,16 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 14,
     marginBottom: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 12,
   },
   errorBannerText: {
     flex: 1,
     color: COLORS.danger,
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   retryBtn: {
     backgroundColor: COLORS.danger,
@@ -1044,28 +1211,28 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   retryText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   sectionTitle: {
     fontSize: 17,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     marginBottom: 8,
   },
   sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   desktopLayout: {
-    width: '100%',
+    width: "100%",
     gap: 20,
   },
   desktopLayoutWide: {
-    flexDirection: 'row-reverse',
-    alignItems: 'flex-start',
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
     gap: 32,
   },
   desktopLeftCol: {
@@ -1079,12 +1246,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   photosGridWide: {
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   photoCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
     borderWidth: 2,
     borderColor: COLORS.border,
   },
@@ -1095,7 +1262,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.accent,
   },
   photoImage: {
-    width: '100%',
+    width: "100%",
     height: 175,
     backgroundColor: COLORS.lightGray,
   },
@@ -1104,15 +1271,15 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
   },
   photoHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 8,
     marginBottom: 4,
   },
   photoTitle: {
     fontSize: 18,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   photoPill: {
@@ -1123,17 +1290,17 @@ const styles = StyleSheet.create({
   },
   photoPillText: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   photoHint: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     marginBottom: 14,
   },
@@ -1151,17 +1318,17 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   filterChipTextActive: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
   },
   loadingCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 40,
-    alignItems: 'center',
+    alignItems: "center",
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -1169,11 +1336,11 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   mainColumnsWide: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
   column: {
-    width: '100%',
+    width: "100%",
   },
   columnMain: {
     flex: 1.35,
@@ -1182,7 +1349,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   addObjectCard: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     marginBottom: 10,
     backgroundColor: COLORS.card,
@@ -1197,26 +1364,26 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: Platform.OS === 'web' ? 10 : 8,
+    paddingVertical: Platform.OS === "web" ? 10 : 8,
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: "#FAFAFA",
   },
   addBtn: {
     backgroundColor: COLORS.accent,
     paddingHorizontal: 16,
     borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   btnDisabled: {
     opacity: 0.55,
   },
   addBtnText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   emptyCard: {
     backgroundColor: COLORS.card,
@@ -1224,28 +1391,28 @@ const styles = StyleSheet.create({
     padding: 24,
     borderWidth: 1,
     borderColor: COLORS.border,
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptyTitle: {
     fontSize: 16,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
   },
   objectsGrid: {
     gap: 10,
   },
   objectsGridWide: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
   },
   objectCard: {
     backgroundColor: COLORS.card,
@@ -1257,7 +1424,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   objectCardGrid: {
-    width: '49%',
+    width: "49%",
     marginBottom: 0,
   },
   cardBody: {
@@ -1266,20 +1433,20 @@ const styles = StyleSheet.create({
   },
   cardCenter: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     gap: 8,
   },
   objectTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 8,
   },
   objectTitleWrap: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
     gap: 6,
   },
   cardDivider: {
@@ -1287,8 +1454,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
   },
   locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   locationTextWrap: {
@@ -1297,13 +1464,13 @@ const styles = StyleSheet.create({
   },
   assignedLabel: {
     fontSize: 11,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.mutedText,
     letterSpacing: 0.5,
   },
   objectName: {
     fontSize: 17,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   customTag: {
@@ -1314,18 +1481,18 @@ const styles = StyleSheet.create({
   },
   customTagText: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.mutedText,
   },
   estadoBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 5,
     flexShrink: 0,
     backgroundColor: COLORS.lightGray,
     paddingHorizontal: 11,
-    paddingVertical: 1,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   estadoBadgeSuccess: {
@@ -1336,7 +1503,7 @@ const styles = StyleSheet.create({
   },
   estadoBadgeText: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   estadoBadgeTextSuccess: {
@@ -1353,34 +1520,34 @@ const styles = StyleSheet.create({
   },
   unassignedBadgeText: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.warning,
   },
   locationBox: {
-    backgroundColor: '#FAF7F5',
+    backgroundColor: "#FAF7F5",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   assignedName: {
     fontSize: 17,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   noLocationText: {
     fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   motivoText: {
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
+    fontFamily: "AtkinsonHyperlegible_400Regular_Italic",
     color: COLORS.mutedText,
   },
   objectActionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: 10,
   },
   chooseLocationBtn: {
@@ -1389,24 +1556,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   chooseLocationBtnText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-  },
-  nightSwitchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginLeft: 'auto',
-  },
-  nightLabel: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   iconActionBtn: {
     paddingHorizontal: 10,
@@ -1416,7 +1572,7 @@ const styles = StyleSheet.create({
   },
   iconActionText: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   deleteBtn: {
@@ -1424,7 +1580,7 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.danger,
   },
   locCard: {
@@ -1436,16 +1592,16 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   locHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 8,
     marginBottom: 2,
   },
   locName: {
     flex: 1,
     fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   zoneTag: {
@@ -1457,33 +1613,33 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accentSoft,
   },
   zoneTagBath: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: "#E3F2FD",
   },
   zoneTagText: {
     fontSize: 11,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   zoneTagTextRoom: {
     color: COLORS.accent,
   },
   zoneTagTextBath: {
-    color: '#1565C0',
+    color: "#1565C0",
   },
   locType: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginBottom: 4,
   },
   locDesc: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     marginBottom: 8,
   },
   placedList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
     marginTop: 4,
   },
@@ -1495,47 +1651,47 @@ const styles = StyleSheet.create({
   },
   placedChipText: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   locEmpty: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
+    fontFamily: "AtkinsonHyperlegible_400Regular_Italic",
     color: COLORS.mutedText,
     marginTop: 4,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   modalCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    width: '100%',
+    width: "100%",
     maxWidth: 520,
-    maxHeight: '82%',
+    maxHeight: "82%",
     padding: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     gap: 12,
     marginBottom: 14,
   },
   modalTitle: {
     fontSize: 18,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   modalSubtitle: {
     fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.mutedText,
     marginTop: 2,
   },
@@ -1547,88 +1703,89 @@ const styles = StyleSheet.create({
   },
   modalCloseText: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   modalFilterRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     marginBottom: 14,
   },
   modalList: {
     maxHeight: 380,
+    flexShrink: 1,
   },
   modalLocItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     marginBottom: 8,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: "#FAFAFA",
   },
   modalLocItemSelected: {
     borderColor: COLORS.text,
     backgroundColor: COLORS.lightGray,
   },
   modalLocTop: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: 8,
     marginBottom: 2,
   },
   modalLocName: {
     fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   modalLocZone: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   modalLocDesc: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   selectedCheck: {
     fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.accent,
   },
   selectArrow: {
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   lightboxBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.75)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0,0,0,0.75)",
+    justifyContent: "center",
+    alignItems: "center",
     padding: 16,
   },
   lightboxCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
-    width: '100%',
+    width: "100%",
     maxWidth: 820,
     padding: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   lightboxHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
   lightboxImage: {
-    width: '100%',
+    width: "100%",
     height: 460,
     borderRadius: 10,
     backgroundColor: COLORS.lightGray,

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
+import { useResponsive } from '../hooks/use-responsive';
 
 const COLORS = {
   background: '#F5F3F0',
@@ -34,7 +36,9 @@ function GridIcon({ size = 7 }: { size?: number }) {
             <View
               key={col}
               style={{
-                width: size, height: size, borderRadius: 2,
+                width: size,
+                height: size,
+                borderRadius: 2,
                 backgroundColor: '#BA0071',
                 opacity: row === 0 && col === 0 ? 0.4 : 1,
               }}
@@ -48,33 +52,54 @@ function GridIcon({ size = 7 }: { size?: number }) {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { session, isLoading, login } = useAuth();
+  const { session, isLoading, login, loginConCuenta } = useAuth();
+  const { isPhone } = useResponsive();
+  // 'reserva': número de reserva + correo · 'cuenta': correo + contraseña de su cuenta
+  const [modo, setModo] = useState<'reserva' | 'cuenta'>('reserva');
   const [reservationNumber, setReservationNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { width } = useWindowDimensions();
 
   const isDesktop = Platform.OS === 'web' && width >= 700;
 
-  if (!isLoading && session) return <Redirect href="/" />;
+  if (!isLoading && session) {
+    return <Redirect href="/user" />;
+  }
+
+  const conCuenta = modo === 'cuenta';
 
   const handleLogin = async () => {
     const cleanReserva = reservationNumber.trim();
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanReserva || !cleanEmail) {
-      setError('Por favor, introduce tu número de reserva y tu correo electrónico.');
+
+    if (conCuenta ? !cleanEmail || !password : !cleanReserva || !cleanEmail) {
+      setError(
+        conCuenta
+          ? 'Por favor, introduce tu correo electrónico y tu contraseña.'
+          : 'Por favor, introduce tu número de reserva y tu correo electrónico.'
+      );
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Introduce un correo válido (ej: huesped@hotel.com).');
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setError('Introduce un formato de correo válido (ej: huesped@hotel.com).');
       return;
     }
+
     setError('');
     setSubmitting(true);
+
     try {
-      await login(cleanReserva, cleanEmail);
-      router.replace('/');
+      if (conCuenta) {
+        await loginConCuenta(cleanEmail, password);
+      } else {
+        await login(cleanReserva, cleanEmail);
+      }
+      router.replace('/user');
     } catch (err: any) {
       setError(err?.message || 'No se pudo validar tu reserva. Inténtalo de nuevo.');
     } finally {
@@ -85,7 +110,11 @@ export default function LoginScreen() {
   const form = (
     <ScrollView
       style={s.leftScroll}
-      contentContainerStyle={[s.leftContent, isDesktop && s.leftContentDesktop]}
+      contentContainerStyle={[
+        s.leftContent,
+        isDesktop && s.leftContentDesktop,
+        isPhone && { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -98,7 +127,12 @@ export default function LoginScreen() {
       </View>
 
       {/* Acceso admin */}
-      <TouchableOpacity style={s.linkRow} onPress={() => router.push('/admin/login')}>
+      <TouchableOpacity
+        style={s.linkRow}
+        onPress={() => router.push('/admin/login')}
+        accessibilityRole="button"
+        accessibilityLabel="Acceso para administradores"
+      >
         <Text style={s.linkText}>Acceso para administradores →</Text>
       </TouchableOpacity>
 
@@ -106,9 +140,13 @@ export default function LoginScreen() {
       <View style={s.headerArea}>
         <Text style={s.eyebrow}>TU LUGAR FAMILIAR</Text>
         <Text style={[s.heading, isDesktop && s.headingDesktop]}>
-          {'Bienvenida\nde nuevo.'}
+          {conCuenta ? 'Inicia sesión\ncon tu cuenta.' : 'Bienvenida\nde nuevo.'}
         </Text>
-        <Text style={s.subheading}>Tus cosas. Tus preferencias. Todo aquí.</Text>
+        <Text style={s.subheading}>
+          {conCuenta
+            ? 'Introduce el correo y contraseña de tu cuenta para entrar en tu reserva.'
+            : 'Tus cosas. Tus preferencias. Todo aquí.'}
+        </Text>
       </View>
 
       {error ? (
@@ -117,21 +155,24 @@ export default function LoginScreen() {
         </View>
       ) : null}
 
-      <View style={s.fieldGroup}>
-        <Text style={s.label}>Número de reserva</Text>
-        <TextInput
-          style={s.input}
-          value={reservationNumber}
-          onChangeText={setReservationNumber}
-          placeholder="Ej: R-2026-0040"
-          placeholderTextColor={COLORS.mutedText}
-          autoCapitalize="characters"
-          autoCorrect={false}
-        />
-      </View>
+      {conCuenta ? null : (
+        <View style={s.fieldGroup}>
+          <Text style={s.label}>Número de reserva *</Text>
+          <TextInput
+            style={s.input}
+            value={reservationNumber}
+            onChangeText={setReservationNumber}
+            placeholder="Ej: R-2026-0040"
+            placeholderTextColor={COLORS.mutedText}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="Número de reserva"
+          />
+        </View>
+      )}
 
       <View style={s.fieldGroup}>
-        <Text style={s.label}>Correo electrónico</Text>
+        <Text style={s.label}>Correo electrónico *</Text>
         <TextInput
           style={s.input}
           value={email}
@@ -141,8 +182,28 @@ export default function LoginScreen() {
           autoCapitalize="none"
           keyboardType="email-address"
           autoCorrect={false}
+          accessibilityLabel="Correo electrónico"
         />
       </View>
+
+      {conCuenta ? (
+        <View style={s.fieldGroup}>
+          <Text style={s.label}>Contraseña *</Text>
+          <TextInput
+            style={s.input}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Tu contraseña"
+            placeholderTextColor={COLORS.mutedText}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="current-password"
+            onSubmitEditing={handleLogin}
+            accessibilityLabel="Contraseña"
+          />
+        </View>
+      ) : null}
 
       <TouchableOpacity
         style={[s.button, submitting && s.buttonDisabled]}
@@ -154,11 +215,28 @@ export default function LoginScreen() {
           <ActivityIndicator color="#fff" size="small" />
         ) : (
           <>
-            <Text style={s.buttonText}>Acceder</Text>
+            <Text style={s.buttonText}>
+              {conCuenta ? 'Iniciar sesión' : 'Acceder a mi Habitación'}
+            </Text>
             <Text style={s.buttonArrow}>→</Text>
           </>
         )}
       </TouchableOpacity>
+
+      <Pressable
+        style={s.toggleModoBtn}
+        onPress={() => {
+          setModo(conCuenta ? 'reserva' : 'cuenta');
+          setError('');
+        }}
+        accessibilityRole="button"
+      >
+        <Text style={s.toggleModoText}>
+          {conCuenta
+            ? 'Entrar con mi número de reserva'
+            : '¿Ya tienes una cuenta? Inicia sesión'}
+        </Text>
+      </Pressable>
 
       <View style={[s.footer, isDesktop && s.footerDesktop]}>
         <Text style={s.footerText}>Un detalle más. Una mejor estancia.</Text>
@@ -232,7 +310,7 @@ const s = StyleSheet.create({
   logoTextDesktop: { fontSize: 22 },
 
   /* Link admin */
-  linkRow: { marginBottom: 44 },
+  linkRow: { marginBottom: 36 },
   linkText: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     fontSize: 13,
@@ -251,9 +329,9 @@ const s = StyleSheet.create({
   },
   heading: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 36,
+    fontSize: 34,
     color: COLORS.text,
-    lineHeight: 44,
+    lineHeight: 42,
     marginBottom: 8,
   },
   headingDesktop: { fontSize: 44, lineHeight: 54 },
@@ -322,6 +400,19 @@ const s = StyleSheet.create({
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     fontSize: 20,
     color: '#fff',
+  },
+
+  /* Cambio de modo */
+  toggleModoBtn: {
+    marginTop: 16,
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  toggleModoText: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    textDecorationLine: 'underline',
   },
 
   /* Footer */

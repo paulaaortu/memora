@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../services/supabase';
+import { useResponsive } from '../../hooks/use-responsive';
 
 const COLORS = {
   background: '#F5F3F0',
@@ -34,7 +35,9 @@ function GridIcon({ size = 7 }: { size?: number }) {
             <View
               key={col}
               style={{
-                width: size, height: size, borderRadius: 2,
+                width: size,
+                height: size,
+                borderRadius: 2,
                 backgroundColor: '#BA0071',
                 opacity: row === 0 && col === 0 ? 0.4 : 1,
               }}
@@ -48,6 +51,7 @@ function GridIcon({ size = 7 }: { size?: number }) {
 
 export default function AdminLoginScreen() {
   const router = useRouter();
+  const { isPhone } = useResponsive();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -90,6 +94,7 @@ export default function AdminLoginScreen() {
       }
       router.replace('/admin');
     } catch (err: any) {
+      console.error('Error en login administrador:', err);
       setError(err?.message || 'Error al iniciar sesión como administrador.');
     } finally {
       setSubmitting(false);
@@ -99,7 +104,11 @@ export default function AdminLoginScreen() {
   const form = (
     <ScrollView
       style={s.leftScroll}
-      contentContainerStyle={[s.leftContent, isDesktop && s.leftContentDesktop]}
+      contentContainerStyle={[
+        s.leftContent,
+        isDesktop && s.leftContentDesktop,
+        isPhone && { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -112,7 +121,12 @@ export default function AdminLoginScreen() {
       </View>
 
       {/* Volver a huéspedes */}
-      <TouchableOpacity style={s.linkRow} onPress={() => router.replace('/login')}>
+      <TouchableOpacity
+        style={s.linkRow}
+        onPress={() => router.replace('/login')}
+        accessibilityRole="button"
+        accessibilityLabel="Volver al acceso de huéspedes"
+      >
         <Text style={s.linkText}>← Volver al acceso de huéspedes</Text>
       </TouchableOpacity>
 
@@ -134,7 +148,7 @@ export default function AdminLoginScreen() {
       ) : null}
 
       <View style={s.fieldGroup}>
-        <Text style={s.label}>Correo electrónico</Text>
+        <Text style={s.label}>Correo electrónico *</Text>
         <TextInput
           style={s.input}
           value={email}
@@ -144,11 +158,12 @@ export default function AdminLoginScreen() {
           autoCapitalize="none"
           keyboardType="email-address"
           autoCorrect={false}
+          accessibilityLabel="Correo electrónico"
         />
       </View>
 
       <View style={s.fieldGroup}>
-        <Text style={s.label}>Contraseña</Text>
+        <Text style={s.label}>Contraseña *</Text>
         <TextInput
           style={s.input}
           value={password}
@@ -158,6 +173,7 @@ export default function AdminLoginScreen() {
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
+          accessibilityLabel="Contraseña"
         />
       </View>
 
@@ -254,9 +270,9 @@ const s = StyleSheet.create({
   },
   heading: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 36,
+    fontSize: 34,
     color: COLORS.text,
-    lineHeight: 44,
+    lineHeight: 42,
     marginBottom: 8,
   },
   headingDesktop: { fontSize: 44, lineHeight: 54 },
