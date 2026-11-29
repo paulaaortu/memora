@@ -11,12 +11,12 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../../../services/supabase';
 import { useAdminSession } from '../../../hooks/use-admin-session';
+import { useResponsive } from '../../../hooks/use-responsive';
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../../constants/memora-styles';
 
 type Rel<T> = T | T[] | null;
@@ -114,8 +114,7 @@ export default function AdminHabitacionDetalleScreen() {
   const router = useRouter();
   const { reservaId } = useLocalSearchParams<{ reservaId: string }>();
   const { user, checking } = useAdminSession();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 760;
+  const { isPhone, isWide, isDesktop } = useResponsive();
 
   const [reserva, setReserva] = useState<ReservaDetalle | null>(null);
   const [preferencias, setPreferencias] = useState<PreferenciaRow[]>([]);
@@ -634,7 +633,7 @@ export default function AdminHabitacionDetalleScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <View style={[base.grid, isWide && base.gridWide]}>
+                  <View style={[base.grid, isDesktop && base.gridWide]}>
                     {lista.map((p) => {
                       const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
                       const loc = locMap.get(p.localizacion_id);
@@ -646,7 +645,7 @@ export default function AdminHabitacionDetalleScreen() {
                       const sinGuardar = idsCambios.has(p.id);
 
                       return (
-                        <View key={p.id} style={[base.card, isWide && base.cardGrid]}>
+                        <View key={p.id} style={[base.card, isDesktop && base.cardGrid]}>
                           <View style={styles.cardBody}>
                             <View
                               style={base.cardTopRow}
@@ -784,7 +783,7 @@ export default function AdminHabitacionDetalleScreen() {
       {!loading && preferencias.length > 0 ? (
         <View style={styles.saveBar}>
           <View style={styles.saveBarInner}>
-            <View style={{ flex: 1 }}>
+            <View style={isPhone ? base.phoneFullWidth : { flex: 1 }}>
               <Text style={styles.saveBarTitle}>
                 {cambios.length === 0
                   ? avisosHuesped.length > 0
@@ -806,7 +805,11 @@ export default function AdminHabitacionDetalleScreen() {
 
             {cambios.length > 0 ? (
               <Pressable
-                style={({ pressed }) => [base.lightBtn, pressed && base.pressed]}
+                style={({ pressed }) => [
+                  base.lightBtn,
+                  isPhone && styles.phoneBtn,
+                  pressed && base.pressed,
+                ]}
                 onPress={handleDescartar}
                 disabled={savingAll}
                 accessibilityRole="button"
@@ -820,6 +823,7 @@ export default function AdminHabitacionDetalleScreen() {
             <Pressable
               style={({ pressed }) => [
                 base.accentBtn,
+                isPhone && styles.phoneBtn,
                 !puedeGuardar && base.btnDisabled,
                 pressed && base.pressed,
               ]}
@@ -872,6 +876,11 @@ export default function AdminHabitacionDetalleScreen() {
               </Pressable>
             </View>
 
+            {/* El contenido se desplaza entero para que nada se corte en pantallas bajas */}
+            <ScrollView
+              style={styles.modalBody}
+              keyboardShouldPersistTaps="handled"
+            >
             <View style={styles.modalNotice}>
               <MaterialIcons name="info-outline" size={16} color={COLORS.warning} />
               <Text style={styles.modalNoticeText}>
@@ -880,7 +889,7 @@ export default function AdminHabitacionDetalleScreen() {
               </Text>
             </View>
 
-            <ScrollView style={styles.modalList}>
+            <View>
               <Pressable
                 style={({ pressed }) => [
                   base.modalLocItem,
@@ -934,7 +943,7 @@ export default function AdminHabitacionDetalleScreen() {
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
 
             <Text style={styles.modalLabel}>Motivo (obligatorio, lo leerá el huésped)</Text>
             <View style={[base.chipRow, { marginBottom: 10 }]}>
@@ -982,6 +991,7 @@ export default function AdminHabitacionDetalleScreen() {
             >
               <Text style={base.darkBtnText}>Aceptar</Text>
             </Pressable>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1105,6 +1115,14 @@ const styles = StyleSheet.create({
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.warning,
     lineHeight: 19,
+  },
+  modalBody: {
+    flexShrink: 1,
+  },
+  // En móvil, los botones de la barra de guardar se reparten el ancho
+  phoneBtn: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   modalList: {
     maxHeight: 280,

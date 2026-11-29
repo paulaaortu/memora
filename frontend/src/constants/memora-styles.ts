@@ -58,9 +58,23 @@ export const base = StyleSheet.create({
     maxWidth: 1280,
     alignSelf: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
+    rowGap: 8,
+  },
+  // Botones de la barra superior: pasan a otra línea si no caben (móvil)
+  topBarActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  // En móvil, los botones de acción ocupan todo el ancho para pulsarlos mejor
+  phoneFullWidth: {
+    flexGrow: 1,
+    flexBasis: "100%",
   },
   brand: {
     fontSize: 20,
@@ -343,7 +357,7 @@ export const base = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.text,
     paddingHorizontal: 12,
-    paddingVertical: BUTTON_PADDING_VERTICAL,
+    paddingVertical: 4,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -356,7 +370,7 @@ export const base = StyleSheet.create({
   accentBtn: {
     backgroundColor: COLORS.accent,
     paddingHorizontal: 15,
-    paddingVertical: BUTTON_PADDING_VERTICAL,
+    paddingVertical: 4,
     borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
@@ -372,7 +386,7 @@ export const base = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: BUTTON_PADDING_VERTICAL,
+    paddingVertical: 4,
     borderRadius: 8,
     backgroundColor: COLORS.lightGray,
   },

@@ -7,12 +7,12 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { supabase } from "../../services/supabase";
 import { useAdminSession } from "../../hooks/use-admin-session";
+import { useResponsive } from "../../hooks/use-responsive";
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from "../../constants/memora-styles";
 
 interface ReservaRow {
@@ -53,8 +53,7 @@ function estadoReservaLabel(estado: string): string {
 export default function AdminDashboardScreen() {
   const router = useRouter();
   const { user, checking } = useAdminSession();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 760;
+  const { isWide } = useResponsive();
 
   const [rows, setRows] = useState<HabitacionConPreferencias[]>([]);
   const [loading, setLoading] = useState(true);

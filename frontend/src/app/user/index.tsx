@@ -93,8 +93,10 @@ export default function UserHomeScreen() {
   const { session, isLoading: authLoading, logout } = useAuth();
   const router = useRouter();
   const cuenta = useCuentaHuesped(session);
-  const { width } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
   const isWide = width >= 760;
+  // Dos columnas de objetos solo si caben junto a la columna de fotos
+  const isDesktop = width >= 1100;
 
   const [objetos, setObjetos] = useState<Objeto[]>([]);
   const [localizaciones, setLocalizaciones] = useState<Localizacion[]>([]);
@@ -427,7 +429,14 @@ export default function UserHomeScreen() {
             </Text>
           </View>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
             {cuenta.loading ? null : cuenta.tieneCuenta ? (
               <Pressable
                 style={({ pressed }) => [
@@ -705,7 +714,7 @@ export default function UserHomeScreen() {
                       <View
                         style={[
                           styles.objectsGrid,
-                          isWide && styles.objectsGridWide,
+                          isDesktop && styles.objectsGridWide,
                         ]}
                       >
                         {filteredObjetos.map((obj) => {
@@ -724,7 +733,7 @@ export default function UserHomeScreen() {
                               key={obj.id}
                               style={[
                                 styles.objectCard,
-                                isWide && styles.objectCardGrid,
+                                isDesktop && styles.objectCardGrid,
                               ]}
                             >
                               <View style={styles.cardBody}>
@@ -1072,7 +1081,11 @@ export default function UserHomeScreen() {
             {enlargedImage ? (
               <Image
                 source={enlargedImage.source}
-                style={styles.lightboxImage}
+                style={[
+                  styles.lightboxImage,
+                  // Que la foto quepa también en móviles y en horizontal
+                  { height: Math.min(460, windowHeight * 0.6) },
+                ]}
                 resizeMode="contain"
                 accessible={true}
                 accessibilityLabel={`Fotografía ampliada de ${enlargedImage.title}`}
@@ -1118,6 +1131,8 @@ const styles = StyleSheet.create({
     maxWidth: 1280,
     alignSelf: "center",
     flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: 8,
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
@@ -1698,6 +1713,7 @@ const styles = StyleSheet.create({
   },
   modalList: {
     maxHeight: 380,
+    flexShrink: 1,
   },
   modalLocItem: {
     flexDirection: "row",

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../services/supabase';
+import { useResponsive } from '../../hooks/use-responsive';
 
 const COLORS = {
     background: '#F8F8F8',
@@ -25,6 +26,7 @@ const COLORS = {
 
 export default function AdminLoginScreen() {
     const router = useRouter();
+    const { isPhone } = useResponsive();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -99,10 +101,10 @@ export default function AdminLoginScreen() {
 
     return (
         <ScrollView
-            contentContainerStyle={styles.container}
+            contentContainerStyle={[styles.container, isPhone && { padding: 12 }]}
             keyboardShouldPersistTaps="handled"
         >
-            <View style={styles.card}>
+            <View style={[styles.card, isPhone && { padding: 20 }]}>
                 <View style={styles.header}>
                     <Text style={styles.brandTitle}>MÉMORA</Text>
                     <Text style={styles.brandSubtitle}>Panel de Administración</Text>

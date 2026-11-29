@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
+import { useResponsive } from '../hooks/use-responsive';
 
 const COLORS = {
   background: '#F8F8F8',
@@ -27,6 +28,7 @@ const COLORS = {
 export default function LoginScreen() {
   const router = useRouter();
   const { session, isLoading, login, loginConCuenta } = useAuth();
+  const { isPhone } = useResponsive();
   // 'reserva': número de reserva + correo · 'cuenta': correo + contraseña de su cuenta
   const [modo, setModo] = useState<'reserva' | 'cuenta'>('reserva');
   const [reservationNumber, setReservationNumber] = useState('');
@@ -79,10 +81,10 @@ export default function LoginScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, isPhone && { padding: 12 }]}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.card}>
+      <View style={[styles.card, isPhone && { padding: 20 }]}>
         <View style={styles.header}>
           <Text style={styles.brandTitle}>MÉMORA</Text>
           <Text style={styles.brandSubtitle}>Gestión de Objetos en tu Habitación</Text>
