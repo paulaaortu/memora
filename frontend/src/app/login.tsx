@@ -8,21 +8,43 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Pressable,
+  useWindowDimensions,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 
 const COLORS = {
-  background: '#F8F8F8',
-  text: '#4A2D28',
+  background: '#F5F3F0',
+  text: '#2D1A16',
   accent: '#BA0071',
   card: '#FFFFFF',
-  border: '#E8DED8',
-  mutedText: '#876D68',
-  lightGray: '#F0ECE9',
+  border: '#DDD5CE',
+  mutedText: '#8A7570',
   danger: '#C62828',
+  rightPanel: '#3A2420',   // marrón oscuro cálido
 };
+
+function GridIcon({ size = 7 }: { size?: number }) {
+  const gap = size < 9 ? 3 : 4;
+  return (
+    <View style={{ marginRight: 8, gap }}>
+      {[0, 1].map((row) => (
+        <View key={row} style={{ flexDirection: 'row', gap }}>
+          {[0, 1].map((col) => (
+            <View
+              key={col}
+              style={{
+                width: size, height: size, borderRadius: 2,
+                backgroundColor: '#BA0071',
+                opacity: row === 0 && col === 0 ? 0.4 : 1,
+              }}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -31,232 +53,331 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { width } = useWindowDimensions();
 
-  if (!isLoading && session) {
-    return <Redirect href="/user" />;
-  }
+  const isDesktop = Platform.OS === 'web' && width >= 700;
+
+  if (!isLoading && session) return <Redirect href="/" />;
 
   const handleLogin = async () => {
     const cleanReserva = reservationNumber.trim();
     const cleanEmail = email.trim().toLowerCase();
-
     if (!cleanReserva || !cleanEmail) {
       setError('Por favor, introduce tu número de reserva y tu correo electrónico.');
       return;
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      setError('Introduce un formato de correo válido (ej: huesped@hotel.com).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Introduce un correo válido (ej: huesped@hotel.com).');
       return;
     }
-
     setError('');
     setSubmitting(true);
-
     try {
       await login(cleanReserva, cleanEmail);
-      router.replace('/user');
+      router.replace('/');
     } catch (err: any) {
-      setError(err?.message || 'No se pudo validar tu reserva. Intenta de nuevo.');
+      setError(err?.message || 'No se pudo validar tu reserva. Inténtalo de nuevo.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
+  const form = (
     <ScrollView
-      contentContainerStyle={styles.container}
+      style={s.leftScroll}
+      contentContainerStyle={[s.leftContent, isDesktop && s.leftContentDesktop]}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
     >
-      <View style={styles.card}>
-        <View style={styles.header}>
-          <Text style={styles.brandTitle}>MÉMORA</Text>
-          <Text style={styles.brandSubtitle}>Gestión de Objetos en tu Habitación</Text>
+      {/* Logo */}
+      <View style={s.topBar}>
+        <View style={s.logoRow}>
+          <GridIcon size={isDesktop ? 9 : 7} />
+          <Text style={[s.logoText, isDesktop && s.logoTextDesktop]}>mémora.</Text>
         </View>
+      </View>
 
-        <Text style={styles.welcomeText}>Acceso a tu Estancia</Text>
-        <Text style={styles.instructionText}>
-          Introduce tu número de reserva y tu correo electrónico para indicar dónde deseas que se
-          coloquen tus pertenencias en la habitación.
+      {/* Acceso admin */}
+      <TouchableOpacity style={s.linkRow} onPress={() => router.push('/admin/login')}>
+        <Text style={s.linkText}>Acceso para administradores →</Text>
+      </TouchableOpacity>
+
+      {/* Cabecera */}
+      <View style={s.headerArea}>
+        <Text style={s.eyebrow}>TU LUGAR FAMILIAR</Text>
+        <Text style={[s.heading, isDesktop && s.headingDesktop]}>
+          {'Bienvenida\nde nuevo.'}
         </Text>
+        <Text style={s.subheading}>Tus cosas. Tus preferencias. Todo aquí.</Text>
+      </View>
 
-        {error ? (
-          <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Número de Reserva *</Text>
-          <TextInput
-            style={styles.input}
-            value={reservationNumber}
-            onChangeText={setReservationNumber}
-            placeholder="Ej: R-2026-0040"
-            placeholderTextColor={COLORS.mutedText}
-            autoCapitalize="characters"
-            autoCorrect={false}
-          />
+      {error ? (
+        <View style={s.errorBox}>
+          <Text style={s.errorText}>{error}</Text>
         </View>
+      ) : null}
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Correo Electrónico *</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="ejemplo@hotel.com"
-            placeholderTextColor={COLORS.mutedText}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoCorrect={false}
-          />
-        </View>
+      <View style={s.fieldGroup}>
+        <Text style={s.label}>Número de reserva</Text>
+        <TextInput
+          style={s.input}
+          value={reservationNumber}
+          onChangeText={setReservationNumber}
+          placeholder="Ej: R-2026-0040"
+          placeholderTextColor={COLORS.mutedText}
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+      </View>
 
-        <TouchableOpacity
-          style={[styles.buttonPrimary, submitting && styles.buttonDisabled]}
-          onPress={handleLogin}
-          activeOpacity={0.85}
-          disabled={submitting}
-        >
-          {submitting ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <Text style={styles.buttonText}>Acceder a mi Habitación</Text>
-          )}
-        </TouchableOpacity>
+      <View style={s.fieldGroup}>
+        <Text style={s.label}>Correo electrónico</Text>
+        <TextInput
+          style={s.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="ejemplo@hotel.com"
+          placeholderTextColor={COLORS.mutedText}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoCorrect={false}
+        />
+      </View>
 
-        <Pressable
-          style={{ marginTop: 18, alignItems: 'center', paddingVertical: 8 }}
-          onPress={() => router.push('/admin/login')}
-          accessibilityRole="button"
-          accessibilityLabel="Acceso para administradores"
-        >
-          <Text style={{ color: COLORS.mutedText, fontSize: 13, fontWeight: '600' }}>
-            Acceso administradores →
-          </Text>
-        </Pressable>
+      <TouchableOpacity
+        style={[s.button, submitting && s.buttonDisabled]}
+        onPress={handleLogin}
+        activeOpacity={0.88}
+        disabled={submitting}
+      >
+        {submitting ? (
+          <ActivityIndicator color="#fff" size="small" />
+        ) : (
+          <>
+            <Text style={s.buttonText}>Acceder</Text>
+            <Text style={s.buttonArrow}>→</Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      <View style={[s.footer, isDesktop && s.footerDesktop]}>
+        <Text style={s.footerText}>Un detalle más. Una mejor estancia.</Text>
+        <Text style={s.footerText}>Accesibilidad</Text>
       </View>
     </ScrollView>
   );
+
+  /* ── Móvil ── */
+  if (!isDesktop) {
+    return <View style={s.rootMobile}>{form}</View>;
+  }
+
+  /* ── Desktop: split ── */
+  return (
+    <View style={s.rootDesktop}>
+      <View style={s.leftPanel}>{form}</View>
+      <View style={s.rightPanel}>
+        <Text style={s.rightEyebrow}>✦  EL CONFORT ESTÁ EN LOS DETALLES</Text>
+        <Text style={s.rightHeading}>{'No solo\nuna habitación.\nTu habitación.'}</Text>
+        <Text style={s.rightSub}>
+          {'Un lugar familiar para tus cosas de siempre.\nPara que te sientas en casa, simplemente.'}
+        </Text>
+        <View style={s.rightDivider} />
+      </View>
+    </View>
+  );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
+const s = StyleSheet.create({
+  /* Raíz */
+  rootMobile: {
+    flex: 1,
     backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
   },
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 32,
-    width: '100%',
-    maxWidth: 440,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 3,
+  rootDesktop: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: COLORS.background,
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 24,
+
+  /* Panel izquierdo */
+  leftPanel: {
+    width: 480,
+    backgroundColor: COLORS.background,
+    borderRightWidth: 1,
+    borderRightColor: COLORS.border,
   },
-  brandTitle: {
-    fontSize: 28,
+  leftScroll: { flex: 1 },
+  leftContent: {
+    flexGrow: 1,
+    paddingHorizontal: 28,
+    paddingTop: 32,
+    paddingBottom: 24,
+  },
+  leftContentDesktop: {
+    paddingHorizontal: 52,
+    paddingTop: 44,
+    paddingBottom: 36,
+  },
+
+  /* Logo */
+  topBar: { marginBottom: 20 },
+  logoRow: { flexDirection: 'row', alignItems: 'center' },
+  logoText: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
-    letterSpacing: 4,
-  },
-  brandSubtitle: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    textTransform: 'uppercase',
-    color: COLORS.mutedText,
-    marginTop: 4,
-    letterSpacing: 1,
-    textAlign: 'center',
-  },
-  welcomeText: {
-    fontSize: 20,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 19,
     color: COLORS.text,
-    marginBottom: 6,
+    letterSpacing: -0.3,
   },
-  instructionText: {
-    fontSize: 14,
+  logoTextDesktop: { fontSize: 22 },
+
+  /* Link admin */
+  linkRow: { marginBottom: 44 },
+  linkText: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 13,
     color: COLORS.mutedText,
-    lineHeight: 20,
-    marginBottom: 20,
   },
-  errorContainer: {
+
+  /* Cabecera */
+  headerArea: { marginBottom: 28 },
+  eyebrow: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 10,
+    letterSpacing: 2.5,
+    color: COLORS.mutedText,
+    textTransform: 'uppercase',
+    marginBottom: 10,
+  },
+  heading: {
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 36,
+    color: COLORS.text,
+    lineHeight: 44,
+    marginBottom: 8,
+  },
+  headingDesktop: { fontSize: 44, lineHeight: 54 },
+  subheading: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 14,
+    color: COLORS.mutedText,
+    lineHeight: 21,
+  },
+
+  /* Error */
+  errorBox: {
     backgroundColor: '#FFEBEE',
-    borderLeftWidth: 4,
+    borderLeftWidth: 3,
     borderLeftColor: COLORS.danger,
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 6,
+    marginBottom: 18,
   },
   errorText: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.danger,
     fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    lineHeight: 18,
   },
-  inputGroup: {
-    marginBottom: 16,
-  },
+
+  /* Campos */
+  fieldGroup: { marginBottom: 18 },
   label: {
-    fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 13,
     color: COLORS.text,
-    marginBottom: 6,
+    marginBottom: 7,
   },
   input: {
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 14,
-    paddingVertical: Platform.OS === 'web' ? 12 : 10,
+    paddingVertical: Platform.OS === 'web' ? 13 : 12,
     fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.text,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: COLORS.card,
   },
-  buttonPrimary: {
+
+  /* Botón */
+  button: {
     backgroundColor: COLORS.accent,
-    paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 6,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'space-between',
+    marginTop: 4,
   },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
+  buttonDisabled: { opacity: 0.65 },
   buttonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 15,
+    color: '#fff',
   },
-  infoBox: {
-    marginTop: 22,
-    padding: 14,
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  infoBoxText: {
-    fontSize: 12,
+  buttonArrow: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 20,
+    color: '#fff',
+  },
+
+  /* Footer */
+  footer: {
+    marginTop: 28,
+    paddingTop: 18,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    gap: 4,
+  },
+  footerDesktop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 0,
+  },
+  footerText: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 11,
     color: COLORS.mutedText,
-    lineHeight: 18,
-    textAlign: 'center',
+  },
+
+  /* Panel derecho */
+  rightPanel: {
+    flex: 1,
+    backgroundColor: COLORS.rightPanel,
+    justifyContent: 'flex-end',
+    padding: 56,
+    paddingBottom: 64,
+  },
+  rightEyebrow: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 10,
+    letterSpacing: 2.5,
+    color: 'rgba(255,255,255,0.5)',
+    textTransform: 'uppercase',
+    marginBottom: 20,
+  },
+  rightHeading: {
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 46,
+    color: '#fff',
+    lineHeight: 56,
+    marginBottom: 18,
+  },
+  rightSub: {
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.65)',
+    lineHeight: 24,
+    marginBottom: 32,
+  },
+  rightDivider: {
+    width: 40,
+    height: 2,
+    backgroundColor: COLORS.accent,
+    borderRadius: 1,
   },
 });
