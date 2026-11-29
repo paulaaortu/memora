@@ -87,6 +87,16 @@ function getTipoLabel(loc: Localizacion): string {
   return isBathroomLocation(loc) ? "Baño" : "Habitación";
 }
 
+// Para comparar nombres de objetos sin tener en cuenta mayúsculas, tildes ni espacios
+function normalizarNombre(nombre: string): string {
+  return nombre
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function formatEstadoLabel(estado: string): string {
   return estado.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
@@ -113,13 +123,22 @@ export default function UserHomeScreen() {
 
   const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("todas");
   const [newObjectName, setNewObjectName] = useState("");
+  // Aviso cuando se intenta añadir un objeto con un nombre que ya está en la lista
+  const [duplicado, setDuplicado] = useState<{
+    nombre: string;
+    sugerido: string;
+  } | null>(null);
 
   // Dictado por voz del nombre del objeto: el texto aparece en la barra y la persona
   // confirma con "+ Añadir" (así puede corregirlo si se ha entendido mal)
   const dictado = useDictado({
-    onParcial: setNewObjectName,
+    onParcial: (texto) => {
+      setNewObjectName(texto);
+      setDuplicado(null);
+    },
     onResultado: (texto) => {
       setNewObjectName(texto);
+      setDuplicado(null);
       if (texto) {
         AccessibilityInfo.announceForAccessibility(
           `Has dicho: ${texto}. Pulsa Añadir para guardarlo.`,
@@ -178,6 +197,8 @@ export default function UserHomeScreen() {
           .from("objetos")
           .select("id, nombre, reserva_id")
           .or(`reserva_id.eq.${session.reservaId},reserva_id.is.null`)
+          // Los añadidos más recientemente, primero
+          .order("creado_en", { ascending: false })
           .order("nombre", { ascending: true }),
         supabase
           .from("preferencias")
@@ -399,34 +420,56 @@ export default function UserHomeScreen() {
     }
   };
 
-  const handleAddObject = async () => {
-    const trimmed = newObjectName.trim();
-    if (!trimmed || !session) return;
-
+  const insertarObjeto = async (nombre: string) => {
+    if (!session) return;
     setAddingObject(true);
     setErrorMsg(null);
     try {
       const { data, error } = await supabase
         .from("objetos")
         .insert({
-          nombre: trimmed,
+          nombre,
           reserva_id: session.reservaId,
         })
         .select("id, nombre, reserva_id")
         .single();
 
       if (error) throw error;
-      setObjetos((prev) =>
-        [...prev, data as Objeto].sort((a, b) =>
-          a.nombre.localeCompare(b.nombre),
-        ),
-      );
+      // El objeto nuevo va al principio para que se vea que se ha añadido
+      setObjetos((prev) => [data as Objeto, ...prev]);
       setNewObjectName("");
+      setDuplicado(null);
+      AccessibilityInfo.announceForAccessibility(`${nombre} añadido a tu lista.`);
     } catch (err: any) {
       setErrorMsg(err?.message || "No se pudo añadir el objeto.");
     } finally {
       setAddingObject(false);
     }
+  };
+
+  const handleAddObject = async () => {
+    const trimmed = newObjectName.trim();
+    if (!trimmed || !session) return;
+
+    // Si ya hay un objeto con ese nombre, se avisa antes de añadirlo
+    const existentes = new Set(objetosVisibles.map((o) => normalizarNombre(o.nombre)));
+    if (existentes.has(normalizarNombre(trimmed))) {
+      let n = 2;
+      while (existentes.has(normalizarNombre(`${trimmed} ${n}`))) n++;
+      const sugerido = `${trimmed} ${n}`;
+      setDuplicado({ nombre: trimmed, sugerido });
+      AccessibilityInfo.announceForAccessibility(
+        `Ya tienes ${trimmed} en tu lista. Puedes cancelar, añadirlo como ${sugerido} o cambiar el nombre.`,
+      );
+      return;
+    }
+
+    await insertarObjeto(trimmed);
+  };
+
+  const cambiarNombreNuevo = (texto: string) => {
+    setNewObjectName(texto);
+    setDuplicado(null);
   };
 
   const handleDeleteCustomObject = async (objeto: Objeto) => {
@@ -755,7 +798,7 @@ export default function UserHomeScreen() {
                       <TextInput
                         style={styles.addInput}
                         value={newObjectName}
-                        onChangeText={setNewObjectName}
+                        onChangeText={cambiarNombreNuevo}
                         placeholder={
                           dictado.soportado
                             ? "Escribe o dicta un objeto (ej: Gafas, Cargador...)"
@@ -814,6 +857,68 @@ export default function UserHomeScreen() {
                         )}
                       </Pressable>
                     </View>
+
+                    {/* Aviso de nombre repetido */}
+                    {duplicado ? (
+                      <View
+                        style={styles.duplicadoBox}
+                        accessibilityRole="alert"
+                        accessibilityLiveRegion="polite"
+                      >
+                        <View style={styles.duplicadoHeader}>
+                          <MaterialIcons
+                            name="content-copy"
+                            size={18}
+                            color={COLORS.warning}
+                          />
+                          <Text style={styles.duplicadoTitle}>
+                            Ya tienes «{duplicado.nombre}» en tu lista
+                          </Text>
+                        </View>
+                        <Text style={styles.duplicadoText}>
+                          Si es otro objeto distinto, añádelo con un número o
+                          cambia el nombre arriba (por ejemplo, «
+                          {duplicado.nombre} de lectura»).
+                        </Text>
+                        <View style={styles.duplicadoActions}>
+                          <Pressable
+                            style={({ pressed }) => [
+                              styles.duplicadoBtn,
+                              styles.duplicadoCancelBtn,
+                              pressed && styles.pressed,
+                            ]}
+                            onPress={() => {
+                              setDuplicado(null);
+                              setNewObjectName("");
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={`No añadir ${duplicado.nombre}`}
+                          >
+                            <Text style={styles.duplicadoCancelText}>Cancelar</Text>
+                          </Pressable>
+                          <Pressable
+                            style={({ pressed }) => [
+                              styles.duplicadoBtn,
+                              styles.duplicadoAddBtn,
+                              addingObject && styles.btnDisabled,
+                              pressed && styles.pressed,
+                            ]}
+                            onPress={() => insertarObjeto(duplicado.sugerido)}
+                            disabled={addingObject}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Añadir como ${duplicado.sugerido}`}
+                          >
+                            {addingObject ? (
+                              <ActivityIndicator size="small" color="#FFFFFF" />
+                            ) : (
+                              <Text style={styles.duplicadoAddText}>
+                                Añadir como «{duplicado.sugerido}»
+                              </Text>
+                            )}
+                          </Pressable>
+                        </View>
+                      </View>
+                    ) : null}
 
                     {/* Estado del dictado por voz */}
                     {dictado.escuchando || dictado.error ? (
@@ -1726,6 +1831,67 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 13,
     fontFamily: "AtkinsonHyperlegible_700Bold",
+  },
+  duplicadoBox: {
+    backgroundColor: COLORS.warningSoft,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.warning,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 10,
+    gap: 8,
+  },
+  duplicadoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  duplicadoTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.warning,
+  },
+  duplicadoText: {
+    fontSize: 13,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
+    color: COLORS.text,
+    lineHeight: 19,
+  },
+  duplicadoActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  // Botones del aviso de nombre repetido: mismo alto que el resto y fáciles de pulsar
+  duplicadoBtn: {
+    flexGrow: 1,
+    flexBasis: 140,
+    minHeight: 44,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  duplicadoCancelBtn: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  duplicadoCancelText: {
+    fontSize: 14,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.text,
+  },
+  duplicadoAddBtn: {
+    backgroundColor: COLORS.text,
+  },
+  duplicadoAddText: {
+    fontSize: 14,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: "#FFFFFF",
+    textAlign: "center",
   },
   micBtn: {
     backgroundColor: COLORS.lightGray,
