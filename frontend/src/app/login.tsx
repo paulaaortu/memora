@@ -26,9 +26,12 @@ const COLORS = {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { session, isLoading, login } = useAuth();
+  const { session, isLoading, login, loginConCuenta } = useAuth();
+  // 'reserva': número de reserva + correo · 'cuenta': correo + contraseña de su cuenta
+  const [modo, setModo] = useState<'reserva' | 'cuenta'>('reserva');
   const [reservationNumber, setReservationNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,12 +39,18 @@ export default function LoginScreen() {
     return <Redirect href="/user" />;
   }
 
+  const conCuenta = modo === 'cuenta';
+
   const handleLogin = async () => {
     const cleanReserva = reservationNumber.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!cleanReserva || !cleanEmail) {
-      setError('Por favor, introduce tu número de reserva y tu correo electrónico.');
+    if (conCuenta ? !cleanEmail || !password : !cleanReserva || !cleanEmail) {
+      setError(
+        conCuenta
+          ? 'Por favor, introduce tu correo electrónico y tu contraseña.'
+          : 'Por favor, introduce tu número de reserva y tu correo electrónico.'
+      );
       return;
     }
 
@@ -55,7 +64,11 @@ export default function LoginScreen() {
     setSubmitting(true);
 
     try {
-      await login(cleanReserva, cleanEmail);
+      if (conCuenta) {
+        await loginConCuenta(cleanEmail, password);
+      } else {
+        await login(cleanReserva, cleanEmail);
+      }
       router.replace('/user');
     } catch (err: any) {
       setError(err?.message || 'No se pudo validar tu reserva. Intenta de nuevo.');
@@ -75,10 +88,13 @@ export default function LoginScreen() {
           <Text style={styles.brandSubtitle}>Gestión de Objetos en tu Habitación</Text>
         </View>
 
-        <Text style={styles.welcomeText}>Acceso a tu Estancia</Text>
+        <Text style={styles.welcomeText} accessibilityRole="header">
+          {conCuenta ? 'Inicia sesión con tu cuenta' : 'Acceso a tu Estancia'}
+        </Text>
         <Text style={styles.instructionText}>
-          Introduce tu número de reserva y tu correo electrónico para indicar dónde deseas que se
-          coloquen tus pertenencias en la habitación.
+          {conCuenta
+            ? 'Introduce el correo y la contraseña de tu cuenta. Entrarás en tu reserva actual con tus preferencias guardadas.'
+            : 'Introduce tu número de reserva y tu correo electrónico para indicar dónde deseas que se coloquen tus pertenencias en la habitación.'}
         </Text>
 
         {error ? (
@@ -87,18 +103,21 @@ export default function LoginScreen() {
           </View>
         ) : null}
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Número de Reserva *</Text>
-          <TextInput
-            style={styles.input}
-            value={reservationNumber}
-            onChangeText={setReservationNumber}
-            placeholder="Ej: R-2026-0040"
-            placeholderTextColor={COLORS.mutedText}
-            autoCapitalize="characters"
-            autoCorrect={false}
-          />
-        </View>
+        {conCuenta ? null : (
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Número de Reserva *</Text>
+            <TextInput
+              style={styles.input}
+              value={reservationNumber}
+              onChangeText={setReservationNumber}
+              placeholder="Ej: R-2026-0040"
+              placeholderTextColor={COLORS.mutedText}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              accessibilityLabel="Número de reserva"
+            />
+          </View>
+        )}
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Correo Electrónico *</Text>
@@ -114,6 +133,25 @@ export default function LoginScreen() {
           />
         </View>
 
+        {conCuenta ? (
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Contraseña *</Text>
+            <TextInput
+              style={styles.input}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Tu contraseña"
+              placeholderTextColor={COLORS.mutedText}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="current-password"
+              onSubmitEditing={handleLogin}
+              accessibilityLabel="Contraseña"
+            />
+          </View>
+        ) : null}
+
         <TouchableOpacity
           style={[styles.buttonPrimary, submitting && styles.buttonDisabled]}
           onPress={handleLogin}
@@ -123,9 +161,33 @@ export default function LoginScreen() {
           {submitting ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
-            <Text style={styles.buttonText}>Acceder a mi Habitación</Text>
+            <Text style={styles.buttonText}>
+              {conCuenta ? 'Iniciar sesión' : 'Acceder a mi Habitación'}
+            </Text>
           )}
         </TouchableOpacity>
+
+        <Pressable
+          style={{ marginTop: 16, alignItems: 'center', paddingVertical: 8 }}
+          onPress={() => {
+            setModo(conCuenta ? 'reserva' : 'cuenta');
+            setError('');
+          }}
+          accessibilityRole="button"
+        >
+          <Text
+            style={{
+              color: COLORS.text,
+              fontSize: 14,
+              fontFamily: 'AtkinsonHyperlegible_700Bold',
+              textDecorationLine: 'underline',
+            }}
+          >
+            {conCuenta
+              ? 'Entrar con mi número de reserva'
+              : '¿Ya tienes una cuenta? Inicia sesión'}
+          </Text>
+        </Pressable>
 
         <Pressable
           style={{ marginTop: 18, alignItems: 'center', paddingVertical: 8 }}

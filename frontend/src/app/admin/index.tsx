@@ -6,10 +6,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
 import { supabase } from "../../services/supabase";
 import { useAdminSession } from "../../hooks/use-admin-session";
 import { COLORS, base } from "../../constants/memora-styles";
@@ -35,6 +36,7 @@ interface HabitacionConPreferencias {
   salida: string;
   habitacionNumero: string;
   totalPreferencias: number;
+  sinVerificar: number;
   fueraDeSitio: number;
   avisosHuesped: number;
 }
@@ -51,6 +53,8 @@ function estadoReservaLabel(estado: string): string {
 export default function AdminDashboardScreen() {
   const router = useRouter();
   const { user, checking } = useAdminSession();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 760;
 
   const [rows, setRows] = useState<HabitacionConPreferencias[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,6 +98,9 @@ export default function AdminDashboardScreen() {
           salida: r.salida,
           habitacionNumero: hab.numero,
           totalPreferencias: r.preferencias.length,
+          sinVerificar: r.preferencias.filter(
+            (p) => p.estado === "sin_verificar",
+          ).length,
           fueraDeSitio: r.preferencias.filter(
             (p) => p.estado === "fuera_de_sitio",
           ).length,
@@ -150,19 +157,20 @@ export default function AdminDashboardScreen() {
       <View style={base.topBar}>
         <View style={base.topBarInner}>
           <View>
-            <Text style={base.brand}>MÉMORA</Text>
+            <Text style={base.brand}>MEMORA</Text>
             <Text style={base.roomBadge}>
               Panel de Administración · Limpieza
             </Text>
           </View>
 
-          <TouchableOpacity
-            style={base.logoutBtn}
+          <Pressable
+            style={({ pressed }) => [base.logoutBtn, pressed && base.pressed]}
             onPress={handleLogout}
-            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar sesión"
           >
             <Text style={base.logoutText}>Cerrar Sesión</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
 
@@ -186,18 +194,30 @@ export default function AdminDashboardScreen() {
               Habitaciones con preferencias
             </Text>
             <Text style={base.pageSubtitle}>
-              Estas habitaciones tienen huéspedes que han indicado dónde
-              necesitan encontrar sus objetos. Entra en cada una antes de
-              limpiar para dejarlo todo en su sitio.
+              Huéspedes que han indicado dónde necesitan encontrar sus objetos.
+              Entra en cada habitación antes de limpiar para dejarlo todo en su
+              sitio.
             </Text>
           </View>
 
           {errorMsg ? (
-            <View style={base.errorBanner} accessibilityRole="alert">
+            <View
+              style={base.errorBanner}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
               <Text style={base.errorBannerText}>{errorMsg}</Text>
-              <TouchableOpacity onPress={fetchData} style={base.retryBtn}>
+              <Pressable
+                onPress={fetchData}
+                style={({ pressed }) => [
+                  base.retryBtn,
+                  pressed && base.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Reintentar carga de datos"
+              >
                 <Text style={base.retryText}>Reintentar</Text>
-              </TouchableOpacity>
+              </Pressable>
             </View>
           ) : null}
 
@@ -218,57 +238,135 @@ export default function AdminDashboardScreen() {
             </View>
           ) : (
             <>
-              <Text style={base.sectionTitle}>
+              <Text style={base.sectionTitle} accessibilityRole="header">
                 Habitaciones ({rows.length})
               </Text>
-              <View style={styles.grid}>
-                {rows.map((r) => (
-                  <Pressable
-                    key={r.reservaId}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/admin/habitacion/[reservaId]",
-                        params: { reservaId: r.reservaId },
-                      })
-                    }
-                    style={({ pressed }) => [
-                      base.card,
-                      styles.roomCard,
-                      pressed && styles.roomCardPressed,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Habitación ${r.habitacionNumero}, ${estadoReservaLabel(
-                      r.estado,
-                    )}, ${r.totalPreferencias} objetos con preferencias.${
-                      r.avisosHuesped > 0
-                        ? ` ${r.avisosHuesped} avisos del huésped.`
-                        : ""
-                    } Ver detalle.`}
-                  >
-                    <View style={styles.roomTopRow}>
-                      <Text style={styles.roomTitle}>
-                        Habitación {r.habitacionNumero}
-                      </Text>
-                      <View style={base.pill}>
-                        <Text style={base.pillText}>
-                          {estadoReservaLabel(r.estado)}
+              <View style={[base.grid, isWide && base.gridWide]}>
+                {rows.map((r) => {
+                  const revisada = r.sinVerificar === 0;
+                  return (
+                    <Pressable
+                      key={r.reservaId}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/admin/habitacion/[reservaId]",
+                          params: { reservaId: r.reservaId },
+                        })
+                      }
+                      style={({ pressed }) => [
+                        base.card,
+                        isWide && base.cardGrid,
+                        r.avisosHuesped > 0 && styles.cardGuest,
+                        pressed && base.pressed,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Habitación ${r.habitacionNumero}, ${estadoReservaLabel(
+                        r.estado,
+                      )}. ${r.totalPreferencias} objetos con preferencias.${
+                        r.sinVerificar > 0
+                          ? ` ${r.sinVerificar} por revisar.`
+                          : ""
+                      }${
+                        r.fueraDeSitio > 0
+                          ? ` ${r.fueraDeSitio} fuera de sitio.`
+                          : ""
+                      }${
+                        r.avisosHuesped > 0
+                          ? ` ${r.avisosHuesped} avisos del huésped.`
+                          : ""
+                      } Ver detalle.`}
+                    >
+                      <View style={base.cardTopRow}>
+                        <View style={base.cardTitleWrap}>
+                          <Text style={base.cardTitle}>
+                            Habitación {r.habitacionNumero}
+                          </Text>
+                          <View style={base.tag}>
+                            <Text style={base.tagText}>
+                              {estadoReservaLabel(r.estado)}
+                            </Text>
+                          </View>
+                        </View>
+                        <View
+                          style={[
+                            base.estadoBadge,
+                            revisada &&
+                              r.fueraDeSitio === 0 &&
+                              base.estadoBadgeSuccess,
+                            r.fueraDeSitio > 0 && base.estadoBadgeDanger,
+                          ]}
+                        >
+                          {revisada && r.fueraDeSitio === 0 ? (
+                            <MaterialIcons
+                              name="check-circle"
+                              size={14}
+                              color={COLORS.success}
+                            />
+                          ) : r.fueraDeSitio > 0 ? (
+                            <MaterialIcons
+                              name="error-outline"
+                              size={14}
+                              color={COLORS.danger}
+                            />
+                          ) : null}
+                          <Text
+                            style={[
+                              base.estadoBadgeText,
+                              revisada &&
+                                r.fueraDeSitio === 0 &&
+                                base.estadoBadgeTextSuccess,
+                              r.fueraDeSitio > 0 && base.estadoBadgeTextDanger,
+                            ]}
+                          >
+                            {r.fueraDeSitio > 0
+                              ? `${r.fueraDeSitio} fuera de sitio`
+                              : revisada
+                                ? "Verificada"
+                                : `${r.sinVerificar} por revisar`}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={base.cardDivider} />
+
+                      <View style={base.infoRow}>
+                        <MaterialIcons
+                          name="event"
+                          size={18}
+                          color={COLORS.mutedText}
+                        />
+                        <View style={base.infoTextWrap}>
+                          <Text style={styles.infoMain}>
+                            {new Date(r.entrada).toLocaleDateString()} —{" "}
+                            {new Date(r.salida).toLocaleDateString()}
+                          </Text>
+                          <Text style={base.infoDesc}>
+                            Reserva {r.reservaNumero}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={base.infoRow}>
+                        <MaterialIcons
+                          name="inventory-2"
+                          size={18}
+                          color={COLORS.mutedText}
+                        />
+                        <Text style={styles.infoMain}>
+                          {r.totalPreferencias}{" "}
+                          {r.totalPreferencias === 1 ? "objeto" : "objetos"} con
+                          sitio acordado
                         </Text>
                       </View>
-                    </View>
 
-                    <Text style={styles.roomMeta}>
-                      Reserva {r.reservaNumero} · {r.entrada} — {r.salida}
-                    </Text>
-
-                    <View style={styles.roomFooter}>
-                      <Text style={styles.roomPrefs}>
-                        {r.totalPreferencias}{" "}
-                        {r.totalPreferencias === 1 ? "objeto" : "objetos"}{" "}
-                        ubicados
-                      </Text>
                       {r.avisosHuesped > 0 ? (
-                        <View style={styles.guestTag}>
-                          <Text style={styles.guestTagText}>
+                        <View style={base.infoRow}>
+                          <MaterialIcons
+                            name="campaign"
+                            size={18}
+                            color={COLORS.accent}
+                          />
+                          <Text style={[styles.infoMain, styles.guestText]}>
                             {r.avisosHuesped}{" "}
                             {r.avisosHuesped === 1
                               ? "aviso del huésped"
@@ -276,18 +374,15 @@ export default function AdminDashboardScreen() {
                           </Text>
                         </View>
                       ) : null}
-                      {r.fueraDeSitio > 0 ? (
-                        <View style={styles.warningTag}>
-                          <Text style={styles.warningTagText}>
-                            {r.fueraDeSitio} fuera de sitio
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
 
-                    <Text style={styles.roomLink}>Ver preferencias →</Text>
-                  </Pressable>
-                ))}
+                      <View style={base.cardDivider} />
+
+                      <View style={[base.darkBtn, styles.openBtn]}>
+                        <Text style={base.darkBtnText}>Revisar habitación</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
             </>
           )}
@@ -298,75 +393,23 @@ export default function AdminDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
+  cardGuest: {
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.accent,
   },
-  roomCard: {
-    flexGrow: 1,
-    flexBasis: 320,
-    marginBottom: 0,
-    borderWidth: 2,
-  },
-  roomCardPressed: {
-    borderColor: COLORS.accent,
-  },
-  roomTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 4,
-  },
-  roomTitle: {
-    fontSize: 18,
+  infoMain: {
+    flex: 1,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
-  roomMeta: {
-    fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_400Regular",
-    color: COLORS.mutedText,
-    marginBottom: 12,
-  },
-  roomFooter: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
-  },
-  roomPrefs: {
-    fontSize: 14,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.text,
-  },
-  guestTag: {
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  guestTagText: {
-    fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: "#FFFFFF",
-  },
-  warningTag: {
-    backgroundColor: COLORS.warningSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  warningTagText: {
-    fontSize: 12,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.warning,
-  },
-  roomLink: {
-    fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+  guestText: {
     color: COLORS.accent,
+  },
+  openBtn: {
+    flex: 0,
+    fontSize: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
   },
 });

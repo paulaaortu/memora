@@ -19,6 +19,7 @@ interface AuthContextType {
   session: GuestSession | null;
   isLoading: boolean;
   login: (numeroReserva: string, email: string) => Promise<void>;
+  loginConCuenta: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -26,6 +27,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   isLoading: true,
   login: async () => {},
+  loginConCuenta: async () => {},
   logout: async () => {},
 });
 
@@ -80,6 +82,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error('No se encontró ninguna reserva con ese número.');
     }
 
+    // El correo debe ser el asociado a la reserva. Lo comprueba la base de datos para no
+    // tener que exponer el correo de la reserva al cliente.
+    const { data: coincide, error: emailError } = await supabase.rpc('reserva_email_coincide', {
+      p_numero: data.numero,
+      p_email: cleanEmail,
+    });
+    if (emailError) {
+      throw new Error(`No se pudo verificar el correo de la reserva: ${emailError.message}`);
+    }
+    if (!coincide) {
+      throw new Error('El correo no coincide con el de la reserva.');
+    }
+
     const habitacionRel = Array.isArray(data.habitaciones)
       ? data.habitaciones[0]
       : data.habitaciones;
@@ -101,6 +116,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Entrar con la cuenta del huésped: busca su reserva activa a partir del correo
+  const loginConCuenta = async (email: string, password: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+    if (signInError) {
+      throw new Error(
+        /invalid login credentials/i.test(signInError.message)
+          ? 'Correo o contraseña incorrectos.'
+          : signInError.message
+      );
+    }
+
+    let numero: string | null = null;
+    try {
+      const { data, error } = await supabase.rpc('reserva_actual_de_cuenta');
+      if (error) throw new Error(`No se pudo buscar tu reserva: ${error.message}`);
+      numero = data as string | null;
+    } finally {
+      // El resto de la app del huésped funciona con la sesión de reserva, no con la de Auth
+      await supabase.auth.signOut();
+    }
+
+    if (!numero) {
+      throw new Error('Tu cuenta no tiene ninguna reserva activa ahora mismo.');
+    }
+    await login(numero, cleanEmail);
+  };
+
   const logout = async () => {
     setSession(null);
     if (typeof window !== 'undefined') {
@@ -109,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ session, isLoading, login, loginConCuenta, logout }}>
       {children}
     </AuthContext.Provider>
   );

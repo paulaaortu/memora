@@ -13,9 +13,10 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { Redirect } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
+import { useCuentaHuesped } from "../../hooks/use-cuenta-huesped";
 import { supabase } from "../../services/supabase";
 
 const COLORS = {
@@ -90,6 +91,8 @@ function formatEstadoLabel(estado: string): string {
 
 export default function UserHomeScreen() {
   const { session, isLoading: authLoading, logout } = useAuth();
+  const router = useRouter();
+  const cuenta = useCuentaHuesped(session);
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
 
@@ -117,7 +120,8 @@ export default function UserHomeScreen() {
     if (!session?.reservaId) return;
 
     const channel = supabase
-      .channel(`preferencias-${session.reservaId}`)
+      // Nombre único por pantalla: Supabase reutiliza los canales con el mismo nombre
+      .channel(`preferencias-${session.reservaId}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {
@@ -423,17 +427,59 @@ export default function UserHomeScreen() {
             </Text>
           </View>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.logoutBtn,
-              pressed && styles.pressed,
-            ]}
-            onPress={logout}
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
-          >
-            <Text style={styles.logoutText}>Cerrar Sesión</Text>
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {cuenta.loading ? null : cuenta.tieneCuenta ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.logoutBtn,
+                  { flexDirection: "row", alignItems: "center", gap: 6 },
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => router.push("/user/perfil")}
+                accessibilityRole="button"
+                accessibilityLabel={`Mi perfil${cuenta.nombre ? ` de ${cuenta.nombre}` : ""}`}
+              >
+                <MaterialIcons
+                  name="account-circle"
+                  size={20}
+                  color={COLORS.text}
+                />
+                <Text style={styles.logoutText}>
+                  {cuenta.nombre ? `Hola, ${cuenta.nombre}` : "Mi cuenta"}
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.logoutBtn,
+                  { flexDirection: "row", alignItems: "center", gap: 6 },
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => router.push("/user/guardar-preferencias")}
+                accessibilityRole="button"
+                accessibilityLabel="Guardar mis preferencias para futuras estancias"
+              >
+                <MaterialIcons
+                  name="bookmark-border"
+                  size={18}
+                  color={COLORS.text}
+                />
+                <Text style={styles.logoutText}>Guardar preferencias</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.logoutBtn,
+                pressed && styles.pressed,
+              ]}
+              onPress={logout}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar sesión"
+            >
+              <Text style={styles.logoutText}>Cerrar Sesión</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -1431,7 +1477,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     backgroundColor: COLORS.lightGray,
     paddingHorizontal: 11,
-    paddingVertical: 1,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   estadoBadgeSuccess: {
