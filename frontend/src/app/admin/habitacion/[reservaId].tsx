@@ -39,6 +39,8 @@ interface PreferenciaRow {
   estado: string;
   motivo: string | null;
   actualizado_en: string;
+  cambiado_por: 'huesped' | 'personal' | null;
+  aviso_admin: boolean;
 }
 
 type Borrador = Pick<PreferenciaRow, 'estado' | 'localizacion_actual_id' | 'motivo'>;
@@ -53,7 +55,7 @@ interface ReservaDetalle {
 }
 
 const PREF_COLUMNS =
-  'id, objeto_id, localizacion_id, localizacion_actual_id, estado, motivo, actualizado_en';
+  'id, objeto_id, localizacion_id, localizacion_actual_id, estado, motivo, actualizado_en, cambiado_por, aviso_admin';
 
 const ESTADO_OBJETO: Record<string, { label: string; color: string; bg: string }> = {
   en_sitio: { label: 'En su sitio', color: COLORS.success, bg: COLORS.successSoft },
@@ -159,18 +161,14 @@ export default function AdminHabitacionDetalleScreen() {
     [preferencias, borrador]
   );
 
-  // Agrupa los objetos por la localización donde el huésped quiere encontrarlos
-  const grupos = useMemo(() => {
-    const map = new Map<string, { loc: Localizacion; items: PreferenciaRow[] }>();
-    for (const p of vista) {
-      const loc = locMap.get(p.localizacion_id);
-      if (!loc) continue;
-      const g = map.get(loc.id) || { loc, items: [] };
-      g.items.push(p);
-      map.set(loc.id, g);
-    }
-    return [...map.values()].sort((a, b) => a.loc.nombre.localeCompare(b.loc.nombre));
-  }, [vista, locMap]);
+  // Listado por objeto, ordenado alfabéticamente
+  const lista = useMemo(
+    () =>
+      [...vista].sort((a, b) =>
+        (objMap.get(a.objeto_id)?.nombre ?? '').localeCompare(objMap.get(b.objeto_id)?.nombre ?? '')
+      ),
+    [vista, objMap]
+  );
 
   const pendientes = vista.filter((p) => p.estado === 'sin_verificar').length;
   const avisados = vista.filter((p) => p.estado === 'fuera_de_sitio').length;
@@ -186,7 +184,16 @@ export default function AdminHabitacionDetalleScreen() {
     );
   });
   const nuevosAvisos = cambios.filter((p) => borrador[p.id]?.estado === 'fuera_de_sitio').length;
-  const puedeGuardar = cambios.length > 0 && pendientes === 0 && !savingAll;
+
+  // Cambios hechos por el huésped que el personal aún no ha confirmado
+  const avisosHuesped = preferencias.filter((p) => p.aviso_admin);
+  const idsCambios = new Set(cambios.map((p) => p.id));
+  // Lo que se enviará al guardar: los cambios del borrador + confirmar los avisos del huésped
+  const aEnviar = [
+    ...cambios,
+    ...avisosHuesped.filter((p) => !idsCambios.has(p.id)),
+  ];
+  const puedeGuardar = aEnviar.length > 0 && pendientes === 0 && !savingAll;
 
   const setDraft = (id: string, cambio: Borrador) =>
     setBorrador((prev) => ({ ...prev, [id]: cambio }));
@@ -224,11 +231,18 @@ export default function AdminHabitacionDetalleScreen() {
     const ahora = new Date().toISOString();
 
     try {
+      const confirmados = aEnviar.filter((p) => p.aviso_admin).length;
+
       const resultados = await Promise.all(
-        cambios.map((p) =>
+        aEnviar.map((p) =>
           supabase
             .from('preferencias')
-            .update({ ...borrador[p.id], actualizado_en: ahora })
+            .update({
+              ...(idsCambios.has(p.id) ? borrador[p.id] : {}),
+              // Marca como visto el aviso del huésped
+              aviso_admin: false,
+              actualizado_en: ahora,
+            })
             .eq('id', p.id)
             .select(PREF_COLUMNS)
         )
@@ -238,7 +252,7 @@ export default function AdminHabitacionDetalleScreen() {
       const fallidas: string[] = [];
       resultados.forEach((res, i) => {
         if (res.error || !res.data || res.data.length === 0) {
-          fallidas.push(cambios[i].id);
+          fallidas.push(aEnviar[i].id);
         } else {
           guardadas.push(...(res.data as PreferenciaRow[]));
         }
@@ -260,13 +274,24 @@ export default function AdminHabitacionDetalleScreen() {
         );
       }
 
-      setSuccessMsg(
-        nuevosAvisos > 0
-          ? `Revisión guardada. Se ha avisado al huésped de ${nuevosAvisos} ${
-              nuevosAvisos === 1 ? 'objeto que no está' : 'objetos que no están'
-            } en su sitio.`
-          : 'Revisión guardada. Todos los objetos están en su sitio.'
-      );
+      const partes = ['Revisión guardada.'];
+      if (nuevosAvisos > 0) {
+        partes.push(
+          `Se ha avisado al huésped de ${nuevosAvisos} ${
+            nuevosAvisos === 1 ? 'objeto que no está' : 'objetos que no están'
+          } en su sitio.`
+        );
+      } else if (avisados === 0) {
+        partes.push('Todos los objetos están en su sitio.');
+      }
+      if (confirmados > 0) {
+        partes.push(
+          `${confirmados} ${
+            confirmados === 1 ? 'aviso del huésped marcado' : 'avisos del huésped marcados'
+          } como visto${confirmados === 1 ? '' : 's'}.`
+        );
+      }
+      setSuccessMsg(partes.join(' '));
     } catch (err: any) {
       setErrorMsg(err?.message || 'No se pudo guardar la revisión.');
     } finally {
@@ -411,6 +436,55 @@ export default function AdminHabitacionDetalleScreen() {
                 </View>
               ) : null}
 
+              {/* Avisos del huésped */}
+              {avisosHuesped.length > 0 ? (
+                <View
+                  style={[base.card, styles.guestCard]}
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                >
+                  <Text style={styles.guestTitle}>
+                    {avisosHuesped.length === 1
+                      ? 'El huésped ha avisado de 1 cambio'
+                      : `El huésped ha avisado de ${avisosHuesped.length} cambios`}
+                  </Text>
+                  <Text style={styles.guestSubtitle}>
+                    Tenlo en cuenta al revisar la habitación. Se marcarán como vistos al guardar
+                    la revisión.
+                  </Text>
+                  {avisosHuesped.map((p) => {
+                    const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
+                    const sitio = locMap.get(p.localizacion_id)?.nombre ?? 'sin indicar';
+                    const actual = p.localizacion_actual_id
+                      ? locMap.get(p.localizacion_actual_id)?.nombre
+                      : undefined;
+                    const texto =
+                      p.estado === 'fuera_de_sitio'
+                        ? `Lo ha movido ${actual ? `a ${actual}` : 'fuera de la habitación'}`
+                        : `Su sitio ahora es: ${sitio}`;
+                    return (
+                      <View
+                        key={p.id}
+                        style={styles.guestItem}
+                        accessible
+                        accessibilityLabel={`${nombre}. ${texto}.${
+                          p.motivo ? ` Motivo: ${p.motivo}.` : ''
+                        }`}
+                      >
+                        <Text style={styles.guestItemName}>{nombre}</Text>
+                        <Text style={styles.guestItemText}>
+                          {texto}
+                          {p.motivo ? ` · ${p.motivo}` : ''}
+                        </Text>
+                        <Text style={styles.revisionText}>
+                          {formatRevision(p.actualizado_en)}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
               {/* Resumen de verificación */}
               {preferencias.length > 0 ? (
                 <View
@@ -469,11 +543,9 @@ export default function AdminHabitacionDetalleScreen() {
                 </View>
               ) : null}
 
-              <Text style={base.sectionTitle}>
-                Dónde dejar cada objeto ({preferencias.length})
-              </Text>
+              <Text style={base.sectionTitle}>Objetos del huésped ({lista.length})</Text>
 
-              {grupos.length === 0 ? (
+              {lista.length === 0 ? (
                 <View style={base.emptyCard}>
                   <Text style={base.emptyTitle}>Sin preferencias</Text>
                   <Text style={base.emptySubtitle}>
@@ -481,17 +553,10 @@ export default function AdminHabitacionDetalleScreen() {
                   </Text>
                 </View>
               ) : (
-                grupos.map(({ loc, items }) => (
-                  <View key={loc.id} style={base.card}>
-                    <Text style={styles.locName} accessibilityRole="header">
-                      {loc.nombre}
-                    </Text>
-                    {loc.descripcion_voz ? (
-                      <Text style={styles.locDesc}>{loc.descripcion_voz}</Text>
-                    ) : null}
-
-                    {items.map((p) => {
+                <View style={styles.objectGrid}>
+                    {lista.map((p) => {
                       const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
+                      const loc = locMap.get(p.localizacion_id);
                       const estado = ESTADO_OBJETO[p.estado] ?? {
                         label: p.estado.replace(/_/g, ' '),
                         color: COLORS.mutedText,
@@ -503,29 +568,44 @@ export default function AdminHabitacionDetalleScreen() {
                       const sinGuardar = cambios.some((c) => c.id === p.id);
 
                       return (
-                        <View key={p.id} style={styles.objectBox}>
+                        <View key={p.id} style={[base.card, styles.objectCard]}>
                           <View
-                            style={styles.objectTopRow}
                             accessible
-                            accessibilityLabel={`${nombre}. ${estado.label}.${
-                              actual ? ` Ahora está en ${actual}.` : ''
-                            }${
+                            accessibilityLabel={`${nombre}. Su sitio: ${
+                              loc?.nombre ?? 'sin indicar'
+                            }${loc?.descripcion_voz ? `, ${loc.descripcion_voz}` : ''}. ${
+                              estado.label
+                            }.${actual ? ` Ahora está en ${actual}.` : ''}${
                               p.motivo ? ` Motivo: ${p.motivo}.` : ''
                             }`}
                           >
-                            <View style={styles.objectTitleWrap}>
-                              <Text style={styles.objectName}>{nombre}</Text>
-                              {sinGuardar ? (
-                                <View style={styles.draftTag}>
-                                  <Text style={styles.draftTagText}>Sin guardar</Text>
-                                </View>
-                              ) : null}
+                            <View style={styles.objectTopRow}>
+                              <View style={styles.objectTitleWrap}>
+                                <Text style={styles.objectName}>{nombre}</Text>
+                                {p.aviso_admin ? (
+                                  <View style={styles.guestTag}>
+                                    <Text style={styles.guestTagText}>Cambiado por el huésped</Text>
+                                  </View>
+                                ) : null}
+                                {sinGuardar ? (
+                                  <View style={styles.draftTag}>
+                                    <Text style={styles.draftTagText}>Sin guardar</Text>
+                                  </View>
+                                ) : null}
+                              </View>
+                              <View style={[styles.estadoBadge, { backgroundColor: estado.bg }]}>
+                                <Text style={[styles.estadoText, { color: estado.color }]}>
+                                  {estado.label}
+                                </Text>
+                              </View>
                             </View>
-                            <View style={[styles.estadoBadge, { backgroundColor: estado.bg }]}>
-                              <Text style={[styles.estadoText, { color: estado.color }]}>
-                                {estado.label}
+
+                            <Text style={styles.objectPlace}>
+                              <Text style={styles.objectPlaceName}>
+                                {loc?.nombre ?? 'Sin sitio indicado'}
                               </Text>
-                            </View>
+                              {loc?.descripcion_voz ? ` · ${loc.descripcion_voz}` : ''}
+                            </Text>
                           </View>
 
                           {p.estado === 'fuera_de_sitio' ? (
@@ -575,14 +655,14 @@ export default function AdminHabitacionDetalleScreen() {
                                   accessibilityRole="button"
                                   accessibilityLabel={
                                     p.estado === 'fuera_de_sitio'
-                                      ? `${nombre}: editar aviso al huésped`
-                                      : `${nombre}: no puedo dejarlo en su sitio, avisar al huésped`
+                                      ? `${nombre}: editar el cambio de sitio`
+                                      : `${nombre}: cambiar de sitio e indicar el motivo`
                                   }
                                 >
                                   <Text style={styles.secondaryBtnText}>
                                     {p.estado === 'fuera_de_sitio'
-                                      ? 'Editar aviso'
-                                      : 'No puedo dejarlo en su sitio'}
+                                      ? 'Editar cambio'
+                                      : 'Cambiar de sitio'}
                                   </Text>
                                 </TouchableOpacity>
                               </>
@@ -590,8 +670,7 @@ export default function AdminHabitacionDetalleScreen() {
                         </View>
                       );
                     })}
-                  </View>
-                ))
+                </View>
               )}
             </>
           )}
@@ -605,9 +684,17 @@ export default function AdminHabitacionDetalleScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.saveBarTitle}>
                 {cambios.length === 0
-                  ? 'Sin cambios pendientes'
+                  ? avisosHuesped.length > 0
+                    ? 'Avisos del huésped por confirmar'
+                    : 'Sin cambios pendientes'
                   : `${cambios.length} ${cambios.length === 1 ? 'cambio' : 'cambios'} sin guardar`}
               </Text>
+              {avisosHuesped.length > 0 && pendientes === 0 ? (
+                <Text style={styles.saveBarHint}>
+                  Al guardar se marcarán como vistos {avisosHuesped.length}{' '}
+                  {avisosHuesped.length === 1 ? 'aviso' : 'avisos'} del huésped.
+                </Text>
+              ) : null}
               {pendientes > 0 ? (
                 <Text style={styles.saveBarHint}>
                   Revisa los {pendientes} objetos que faltan para poder guardar.
@@ -818,6 +905,54 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
+  guestCard: {
+    backgroundColor: COLORS.accentSoft,
+    borderColor: COLORS.accent,
+    borderLeftWidth: 4,
+    marginBottom: 16,
+  },
+  guestTitle: {
+    fontSize: 16,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    color: COLORS.accent,
+  },
+  guestSubtitle: {
+    fontSize: 13,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    color: COLORS.text,
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  guestItem: {
+    backgroundColor: COLORS.card,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 12,
+    marginTop: 8,
+  },
+  guestItemName: {
+    fontSize: 15,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    color: COLORS.text,
+  },
+  guestItemText: {
+    fontSize: 14,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    color: COLORS.text,
+    marginTop: 2,
+  },
+  guestTag: {
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  guestTagText: {
+    fontSize: 11,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    color: '#FFFFFF',
+  },
   draftTag: {
     backgroundColor: COLORS.accentSoft,
     paddingHorizontal: 8,
@@ -871,25 +1006,25 @@ const styles = StyleSheet.create({
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
   },
-  locName: {
-    fontSize: 17,
+  objectGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  objectCard: {
+    flexGrow: 1,
+    flexBasis: 320,
+    marginBottom: 0,
+  },
+  objectPlace: {
+    fontSize: 13,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    color: COLORS.mutedText,
+    marginTop: 4,
+  },
+  objectPlaceName: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
-  },
-  locDesc: {
-    fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
-    color: COLORS.mutedText,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  objectBox: {
-    backgroundColor: '#FAF7F5',
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginTop: 8,
   },
   objectTopRow: {
     flexDirection: 'row',
@@ -905,7 +1040,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   objectName: {
-    fontSize: 15,
+    fontSize: 18,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
   },

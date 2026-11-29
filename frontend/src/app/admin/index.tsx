@@ -24,7 +24,7 @@ interface ReservaRow {
     | { id: string; numero: string }
     | { id: string; numero: string }[]
     | null;
-  preferencias: { estado: string }[];
+  preferencias: { estado: string; aviso_admin: boolean }[];
 }
 
 interface HabitacionConPreferencias {
@@ -36,7 +36,11 @@ interface HabitacionConPreferencias {
   habitacionNumero: string;
   totalPreferencias: number;
   fueraDeSitio: number;
+  avisosHuesped: number;
 }
+
+// Cada cuánto se vuelve a consultar el listado para ver nuevos avisos del huésped
+const REFRESCO_MS = 30000;
 
 function estadoReservaLabel(estado: string): string {
   if (estado === "en_curso") return "Ocupada";
@@ -64,7 +68,7 @@ export default function AdminDashboardScreen() {
         .select(
           `id, numero, estado, entrada, salida,
            habitaciones ( id, numero ),
-           preferencias ( estado )`,
+           preferencias ( estado, aviso_admin )`,
         )
         .in("estado", ["en_curso", "confirmada"])
         .order("entrada", { ascending: true });
@@ -93,14 +97,18 @@ export default function AdminDashboardScreen() {
           fueraDeSitio: r.preferencias.filter(
             (p) => p.estado === "fuera_de_sitio",
           ).length,
+          avisosHuesped: r.preferencias.filter((p) => p.aviso_admin).length,
         });
       }
 
+      // Primero las habitaciones con avisos del huésped, luego por número
       setRows(
-        [...porHabitacion.values()].sort((a, b) =>
-          a.habitacionNumero.localeCompare(b.habitacionNumero, undefined, {
-            numeric: true,
-          }),
+        [...porHabitacion.values()].sort(
+          (a, b) =>
+            Number(b.avisosHuesped > 0) - Number(a.avisosHuesped > 0) ||
+            a.habitacionNumero.localeCompare(b.habitacionNumero, undefined, {
+              numeric: true,
+            }),
         ),
       );
     } catch (err: any) {
@@ -112,7 +120,10 @@ export default function AdminDashboardScreen() {
   }, [user]);
 
   useEffect(() => {
-    if (user) fetchData();
+    if (!user) return;
+    fetchData();
+    const timer = setInterval(fetchData, REFRESCO_MS);
+    return () => clearInterval(timer);
   }, [user, fetchData]);
 
   if (checking) {
@@ -228,7 +239,11 @@ export default function AdminDashboardScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Habitación ${r.habitacionNumero}, ${estadoReservaLabel(
                       r.estado,
-                    )}, ${r.totalPreferencias} objetos con preferencias. Ver detalle.`}
+                    )}, ${r.totalPreferencias} objetos con preferencias.${
+                      r.avisosHuesped > 0
+                        ? ` ${r.avisosHuesped} avisos del huésped.`
+                        : ""
+                    } Ver detalle.`}
                   >
                     <View style={styles.roomTopRow}>
                       <Text style={styles.roomTitle}>
@@ -251,6 +266,16 @@ export default function AdminDashboardScreen() {
                         {r.totalPreferencias === 1 ? "objeto" : "objetos"}{" "}
                         ubicados
                       </Text>
+                      {r.avisosHuesped > 0 ? (
+                        <View style={styles.guestTag}>
+                          <Text style={styles.guestTagText}>
+                            {r.avisosHuesped}{" "}
+                            {r.avisosHuesped === 1
+                              ? "aviso del huésped"
+                              : "avisos del huésped"}
+                          </Text>
+                        </View>
+                      ) : null}
                       {r.fueraDeSitio > 0 ? (
                         <View style={styles.warningTag}>
                           <Text style={styles.warningTagText}>
@@ -316,6 +341,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
+  },
+  guestTag: {
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  guestTagText: {
+    fontSize: 12,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: "#FFFFFF",
   },
   warningTag: {
     backgroundColor: COLORS.warningSoft,
