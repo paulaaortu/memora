@@ -72,7 +72,7 @@ function isBathroomLocation(loc: Localizacion): boolean {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
   return (
-    text.includes('baño') ||
+    text.includes('bano') ||
     text.includes('ducha') ||
     text.includes('lavabo') ||
     text.includes('aseo') ||
@@ -113,10 +113,13 @@ export default function UserHomeScreen() {
   const [pickerZone, setPickerZone] = useState<ZoneFilter>('todas');
   const [enlargedImage, setEnlargedImage] = useState<{ title: string; source: any } | null>(null);
 
-  const [descripcionHabitacion, setDescripcionHabitacion] = useState<string | null>(null); 
-
-  // Estado y control de lectura en voz alta
+  // Estados de lectura en voz alta y asistente IA
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [processingAI, setProcessingAI] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
+  const [voiceFallbackModal, setVoiceFallbackModal] = useState(false);
+  const [manualCommand, setManualCommand] = useState('');
 
   useEffect(() => {
     return () => {
@@ -175,7 +178,7 @@ export default function UserHomeScreen() {
 
     setErrorMsg(null);
     try {
-      const [locRes, objRes, prefRes, habRes] = await Promise.all([
+      const [locRes, objRes, prefRes] = await Promise.all([
         supabase
           .from('localizaciones')
           .select('id, habitacion_id, nombre, descripcion_voz, nfc_uid')
@@ -192,17 +195,7 @@ export default function UserHomeScreen() {
             'id, reserva_id, objeto_id, localizacion_id, estado, localizacion_actual_id, motivo, actualizado_en'
           )
           .eq('reserva_id', session.reservaId),
-
-        supabase
-          .from('habitaciones')
-          .select('mapa_voz')
-          .eq('id', session.habitacionId)
-          .single()
       ]);
-
-      if (habRes.data?.mapa_voz) {
-        setDescripcionHabitacion(habRes.data.mapa_voz);
-      }
 
       if (locRes.error) throw new Error(`Localizaciones: ${locRes.error.message}`);
       if (objRes.error) throw new Error(`Objetos: ${objRes.error.message}`);
@@ -251,42 +244,11 @@ export default function UserHomeScreen() {
     [localizaciones]
   );
 
-  const visibleLocations = useMemo(() => {
-    if (zoneFilter === 'habitacion') return roomLocations;
-    if (zoneFilter === 'bano') return bathroomLocations;
-    return localizaciones;
-  }, [zoneFilter, roomLocations, bathroomLocations, localizaciones]);
-
   const pickerLocations = useMemo(() => {
     if (pickerZone === 'habitacion') return roomLocations;
     if (pickerZone === 'bano') return bathroomLocations;
     return localizaciones;
   }, [pickerZone, roomLocations, bathroomLocations, localizaciones]);
-
-  const assignedCountByZone = useMemo(() => {
-    let room = 0;
-    let bathroom = 0;
-    for (const pref of preferencias) {
-      const loc = locMap.get(pref.localizacion_id);
-      if (!loc) continue;
-      if (isBathroomLocation(loc)) bathroom += 1;
-      else room += 1;
-    }
-    return { room, bathroom };
-  }, [preferencias, locMap]);
-
-  const objectsByLocationId = useMemo(() => {
-    const map = new Map<string, Objeto[]>();
-    const objById = new Map(objetos.map((o) => [o.id, o]));
-    for (const pref of preferencias) {
-      const obj = objById.get(pref.objeto_id);
-      if (!obj) continue;
-      const list = map.get(pref.localizacion_id) || [];
-      list.push(obj);
-      map.set(pref.localizacion_id, list);
-    }
-    return map;
-  }, [preferencias, objetos]);
 
   const filteredObjetos = useMemo(() => {
     if (zoneFilter === 'todas') return objetos;
@@ -330,11 +292,14 @@ export default function UserHomeScreen() {
 
   // Descripción espacial estructurada para personas con baja visión
   const spatialDescriptionText = useMemo(() => {
-    if (descripcionHabitacion) {
-      return descripcionHabitacion;
-    }
-    return 'Esta habitación cuenta con zona de descanso, baño privado y puntos de apoyo identificados en la lista de ubicaciones.';
-  }, [descripcionHabitacion]);
+    return (
+      'Distribución de la habitación desde la entrada: ' +
+      'A la izquierda se encuentra el armario y el acceso al baño. ' +
+      'Al fondo a la izquierda están las camas con una mesita de noche a cada lado y lámparas de lectura. ' +
+      'A la derecha, frente a las camas, hay un escritorio alargado con silla y televisión. ' +
+      'En el baño: al entrar, el lavabo con espejo está de frente a la izquierda, el inodoro en el centro y la ducha a la derecha.'
+    );
+  }, []);
 
   if (authLoading) {
     return (
@@ -476,6 +441,149 @@ export default function UserHomeScreen() {
     } finally {
       setSavingId(null);
     }
+  };
+
+  // Procesar comando de voz/texto con la Edge Function de Supabase
+  const processVoiceCommand = async (texto: string) => {
+    const limpio = texto.trim();
+    if (!limpio || !session) return;
+
+    setVoiceTranscript(limpio);
+    setProcessingAI(true);
+    setErrorMsg(null);
+
+    try {
+      const contextoObjetos = objetos.map((o) => {
+        const pref = prefByObjetoId.get(o.id);
+        const loc = pref ? locMap.get(pref.localizacion_id) : undefined;
+        return {
+          id: o.id,
+          nombre: o.nombre,
+          ubicacion_actual: loc ? loc.nombre : 'Sin asignar',
+        };
+      });
+
+      const contextoLocalizaciones = localizaciones.map((l) => ({
+        id: l.id,
+        nombre: l.nombre,
+        zona: getTipoLabel(l),
+      }));
+
+      const { data: aiResult, error: fnError } = await supabase.functions.invoke(
+        'bright-endpoint',
+        {
+          body: {
+            textoUsuario: limpio,
+            objetos: contextoObjetos,
+            localizaciones: contextoLocalizaciones,
+          },
+        }
+      );
+
+      if (fnError) throw fnError;
+
+      if (aiResult.accion === 'ASIGNAR_O_MOVER' && aiResult.objeto_id && aiResult.localizacion_id) {
+        const existing = prefByObjetoId.get(aiResult.objeto_id);
+        if (existing) {
+          const { error } = await supabase
+            .from('preferencias')
+            .update({
+              localizacion_id: aiResult.localizacion_id,
+              actualizado_en: new Date().toISOString(),
+            })
+            .eq('id', existing.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('preferencias').insert({
+            reserva_id: session.reservaId,
+            objeto_id: aiResult.objeto_id,
+            localizacion_id: aiResult.localizacion_id,
+          });
+          if (error) throw error;
+        }
+        await fetchData();
+      } else if (aiResult.accion === 'CREAR_Y_ASIGNAR' && aiResult.nombre_objeto) {
+        const { data: newObj, error: objErr } = await supabase
+          .from('objetos')
+          .insert({
+            nombre: aiResult.nombre_objeto,
+            reserva_id: session.reservaId,
+          })
+          .select('id, nombre, reserva_id')
+          .single();
+
+        if (objErr) throw objErr;
+
+        if (newObj && aiResult.localizacion_id) {
+          const { error: prefErr } = await supabase.from('preferencias').insert({
+            reserva_id: session.reservaId,
+            objeto_id: newObj.id,
+            localizacion_id: aiResult.localizacion_id,
+          });
+          if (prefErr) throw prefErr;
+        }
+        await fetchData();
+      } else if (aiResult.accion === 'CREAR_SOLO' && aiResult.nombre_objeto) {
+        const { error: objErr } = await supabase.from('objetos').insert({
+          nombre: aiResult.nombre_objeto,
+          reserva_id: session.reservaId,
+        });
+        if (objErr) throw objErr;
+        await fetchData();
+      }
+
+      if (aiResult.respuesta_voz) {
+        speakText(aiResult.respuesta_voz);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'No se pudo procesar tu instrucción por voz.');
+      speakText('Lo siento, hubo un problema al procesar tu petición.');
+    } finally {
+      setProcessingAI(false);
+    }
+  };
+
+  const handleStartListening = () => {
+    Speech.stop();
+    setIsSpeaking(false);
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const SpeechRecognition =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+      if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'es-ES';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          setIsListening(true);
+          setVoiceTranscript('Escuchando... di qué objeto quieres añadir o mover');
+        };
+
+        recognition.onresult = (event: any) => {
+          const transcript = event.results[0][0].transcript;
+          setIsListening(false);
+          processVoiceCommand(transcript);
+        };
+
+        recognition.onerror = () => {
+          setIsListening(false);
+          setVoiceTranscript(null);
+          setVoiceFallbackModal(true);
+        };
+
+        recognition.onend = () => {
+          setIsListening(false);
+        };
+
+        recognition.start();
+        return;
+      }
+    }
+
+    setVoiceFallbackModal(true);
   };
 
   return (
@@ -1098,6 +1206,95 @@ export default function UserHomeScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Banner flotante con lo que entendió el micrófono */}
+      {(isListening || processingAI || voiceTranscript) && (
+        <View style={styles.voiceBanner} accessibilityLiveRegion="polite">
+          <MaterialIcons
+            name={isListening ? 'mic' : 'smart-toy'}
+            size={20}
+            color="#FFFFFF"
+          />
+          <Text style={styles.voiceBannerText} numberOfLines={2}>
+            {processingAI
+              ? 'Procesando con IA...'
+              : voiceTranscript || 'Escuchando...'}
+          </Text>
+          {!isListening && !processingAI && (
+            <Pressable onPress={() => setVoiceTranscript(null)}>
+              <MaterialIcons name="close" size={18} color="#FFFFFF" />
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {/* Botón flotante de Asistente IA por Voz */}
+      <Pressable
+        style={({ pressed }) => [
+          styles.fabMic,
+          isListening && styles.fabMicListening,
+          pressed && styles.pressed,
+        ]}
+        onPress={handleStartListening}
+        disabled={processingAI}
+        accessibilityRole="button"
+        accessibilityLabel="Hablar con el asistente para añadir o mover objetos"
+        accessibilityHint="Pulsa y di por ejemplo: guarda mis gafas en la mesita"
+      >
+        {processingAI ? (
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        ) : (
+          <>
+            <MaterialIcons name={isListening ? 'graphic-eq' : 'mic'} size={26} color="#FFFFFF" />
+            <Text style={styles.fabMicText}>
+              {isListening ? 'Escuchando...' : 'Asistente IA'}
+            </Text>
+          </>
+        )}
+      </Pressable>
+
+      {/* Modal de respaldo por si el navegador bloquea el micrófono o se prefiere escribir */}
+      <Modal
+        visible={voiceFallbackModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVoiceFallbackModal(false)}
+      >
+        <View style={styles.modalBackdrop} accessibilityViewIsModal={true}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Asistente IA</Text>
+              <Pressable
+                onPress={() => setVoiceFallbackModal(false)}
+                style={styles.modalCloseBtn}
+              >
+                <Text style={styles.modalCloseText}>Cerrar</Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.pageSubtitle, { marginBottom: 12 }]}>
+              Dime qué quieres hacer (ej: "Añade mi cargador en el escritorio" o "He movido las llaves al armario").
+            </Text>
+            <TextInput
+              style={[styles.addInput, { marginBottom: 12 }]}
+              value={manualCommand}
+              onChangeText={setManualCommand}
+              placeholder="Escribe o dicta con el teclado..."
+              placeholderTextColor={COLORS.mutedText}
+              autoFocus
+            />
+            <Pressable
+              style={styles.chooseLocationBtn}
+              onPress={() => {
+                setVoiceFallbackModal(false);
+                processVoiceCommand(manualCommand);
+                setManualCommand('');
+              }}
+            >
+              <Text style={styles.chooseLocationBtnText}>Enviar al asistente</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1167,6 +1364,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 10,
     paddingVertical: 14,
+    paddingBottom: 110,
   },
   pageContainer: {
     width: '100%',
@@ -1307,21 +1505,12 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
-  photosGridWide: {
-    flexDirection: 'row',
-  },
   photoCard: {
     backgroundColor: COLORS.card,
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 2,
     borderColor: COLORS.border,
-  },
-  photoCardWide: {
-    flex: 1,
-  },
-  photoCardActive: {
-    borderColor: COLORS.accent,
   },
   photoImage: {
     width: '100%',
@@ -1332,33 +1521,10 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: COLORS.card,
   },
-  photoHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
   photoTitle: {
     fontSize: 18,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
-  },
-  photoPill: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  photoPillText: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
-  },
-  photoHint: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
   },
   filterRow: {
     flexDirection: 'row',
@@ -1406,9 +1572,6 @@ const styles = StyleSheet.create({
   },
   columnMain: {
     flex: 1.35,
-  },
-  columnSide: {
-    flex: 1,
   },
   addObjectCard: {
     flexDirection: 'row',
@@ -1585,12 +1748,6 @@ const styles = StyleSheet.create({
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.warning,
   },
-  locationBox: {
-    backgroundColor: '#FAF7F5',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
   assignedName: {
     fontSize: 17,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
@@ -1626,27 +1783,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
-  nightSwitchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginLeft: 'auto',
-  },
-  nightLabel: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
-  },
   iconActionBtn: {
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
     backgroundColor: COLORS.lightGray,
-  },
-  iconActionText: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
   },
   deleteBtn: {
     backgroundColor: COLORS.dangerSoft,
@@ -1655,83 +1796,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.danger,
-  },
-  locCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 10,
-  },
-  locHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 2,
-  },
-  locName: {
-    flex: 1,
-    fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
-  },
-  zoneTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  zoneTagRoom: {
-    backgroundColor: COLORS.accentSoft,
-  },
-  zoneTagBath: {
-    backgroundColor: '#E3F2FD',
-  },
-  zoneTagText: {
-    fontSize: 11,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-  },
-  zoneTagTextRoom: {
-    color: COLORS.accent,
-  },
-  zoneTagTextBath: {
-    color: '#1565C0',
-  },
-  locType: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    marginBottom: 4,
-  },
-  locDesc: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.text,
-    marginBottom: 8,
-  },
-  placedList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 4,
-  },
-  placedChip: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  placedChipText: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
-  },
-  locEmpty: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
-    color: COLORS.mutedText,
-    marginTop: 4,
   },
   modalBackdrop: {
     flex: 1,
@@ -1861,5 +1925,56 @@ const styles = StyleSheet.create({
     height: 460,
     borderRadius: 10,
     backgroundColor: COLORS.lightGray,
+  },
+  fabMic: {
+    position: 'absolute',
+    right: 24,
+    bottom: 24,
+    backgroundColor: COLORS.accent,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  fabMicListening: {
+    backgroundColor: COLORS.danger,
+  },
+  fabMicText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+  },
+  voiceBanner: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 90,
+    maxWidth: 520,
+    alignSelf: 'center',
+    backgroundColor: COLORS.text,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 5,
+  },
+  voiceBannerText: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
 });
