@@ -19,7 +19,6 @@ import { MaterialIcons } from "@expo/vector-icons";
 import * as Speech from 'expo-speech';
 import { useAuth } from "../../context/AuthContext";
 import { useCuentaHuesped } from "../../hooks/use-cuenta-huesped";
-import { useDictado } from "../../hooks/use-dictado";
 import { supabase } from "../../services/supabase";
 
 const COLORS = {
@@ -130,23 +129,6 @@ export default function UserHomeScreen() {
     sugerido: string;
   } | null>(null);
 
-  // Dictado por voz del nombre del objeto: el texto aparece en la barra y la persona
-  // confirma con "+ Añadir" (así puede corregirlo si se ha entendido mal)
-  const dictado = useDictado({
-    onParcial: (texto) => {
-      setNewObjectName(texto);
-      setDuplicado(null);
-    },
-    onResultado: (texto) => {
-      setNewObjectName(texto);
-      setDuplicado(null);
-      if (texto) {
-        AccessibilityInfo.announceForAccessibility(
-          `Has dicho: ${texto}. Pulsa Añadir para guardarlo.`,
-        );
-      }
-    },
-  });
   const [addingObject, setAddingObject] = useState(false);
 
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -164,6 +146,34 @@ export default function UserHomeScreen() {
   const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
   const [voiceFallbackModal, setVoiceFallbackModal] = useState(false);
   const [manualCommand, setManualCommand] = useState('');
+  // Resultado de la última petición al asistente, para confirmarlo en pantalla y en voz alta
+  const [aiFeedback, setAiFeedback] = useState<{
+    tipo: 'ok' | 'info' | 'error';
+    mensaje: string;
+  } | null>(null);
+
+  // Cuando se pide al asistente crear un objeto cuyo nombre ya está en la lista
+  const [aiDuplicado, setAiDuplicado] = useState<{
+    nombre: string;
+    sugerido: string;
+    existenteId: string;
+    existenteNombre: string;
+    localizacionId: string | null;
+    nombreLoc: string | null;
+  } | null>(null);
+
+  // A diferencia de speakText (que alterna hablar/callar), siempre dice el mensaje
+  const decir = useCallback((text: string) => {
+    Speech.stop();
+    setIsSpeaking(true);
+    Speech.speak(text, {
+      language: 'es-ES',
+      rate: 0.95,
+      onDone: () => setIsSpeaking(false),
+      onStopped: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -522,16 +532,26 @@ export default function UserHomeScreen() {
     }
   };
 
+  // ¿Ya hay en la lista un objeto con ese nombre? Devuelve cuál y un nombre libre ("Gafas 2")
+  const buscarDuplicado = (nombre: string) => {
+    const existente = objetosVisibles.find(
+      (o) => normalizarNombre(o.nombre) === normalizarNombre(nombre),
+    );
+    if (!existente) return null;
+    const usados = new Set(objetosVisibles.map((o) => normalizarNombre(o.nombre)));
+    let n = 2;
+    while (usados.has(normalizarNombre(`${nombre} ${n}`))) n++;
+    return { existente, sugerido: `${nombre} ${n}` };
+  };
+
   const handleAddObject = async () => {
     const trimmed = newObjectName.trim();
     if (!trimmed || !session) return;
 
     // Si ya hay un objeto con ese nombre, se avisa antes de añadirlo
-    const existentes = new Set(objetosVisibles.map((o) => normalizarNombre(o.nombre)));
-    if (existentes.has(normalizarNombre(trimmed))) {
-      let n = 2;
-      while (existentes.has(normalizarNombre(`${trimmed} ${n}`))) n++;
-      const sugerido = `${trimmed} ${n}`;
+    const dup = buscarDuplicado(trimmed);
+    if (dup) {
+      const sugerido = dup.sugerido;
       setDuplicado({ nombre: trimmed, sugerido });
       AccessibilityInfo.announceForAccessibility(
         `Ya tienes ${trimmed} en tu lista. Puedes cancelar, añadirlo como ${sugerido} o cambiar el nombre.`,
@@ -620,6 +640,87 @@ export default function UserHomeScreen() {
     }
   };
 
+  // --- Pasos que usa el asistente IA (devuelven la confirmación que se dirá en voz alta) ---
+
+  // Coloca (o mueve) un objeto que ya existe en una ubicación
+  const colocarObjeto = async (objetoId: string, localizacionId: string) => {
+    const existing = prefByObjetoId.get(objetoId);
+    if (existing) {
+      const { error } = await supabase
+        .from('preferencias')
+        .update({ localizacion_id: localizacionId, actualizado_en: new Date().toISOString() })
+        .eq('id', existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from('preferencias').insert({
+        reserva_id: session.reservaId,
+        objeto_id: objetoId,
+        localizacion_id: localizacionId,
+      });
+      if (error) throw error;
+    }
+    const nombreObj = objetos.find((o) => o.id === objetoId)?.nombre ?? 'Tu objeto';
+    const nombreLoc = locMap.get(localizacionId)?.nombre ?? 'la ubicación indicada';
+    return existing
+      ? `Hecho. ${nombreObj} se ha movido a ${nombreLoc}.`
+      : `Hecho. ${nombreObj} se ha colocado en ${nombreLoc}.`;
+  };
+
+  // Crea un objeto nuevo y, si se ha dicho dónde, lo coloca
+  const crearObjeto = async (nombre: string, localizacionId?: string | null) => {
+    const { data: newObj, error: objErr } = await supabase
+      .from('objetos')
+      .insert({ nombre, reserva_id: session.reservaId })
+      .select('id, nombre, reserva_id')
+      .single();
+    if (objErr) throw objErr;
+
+    if (newObj && localizacionId) {
+      const { error: prefErr } = await supabase.from('preferencias').insert({
+        reserva_id: session.reservaId,
+        objeto_id: newObj.id,
+        localizacion_id: localizacionId,
+      });
+      if (prefErr) throw prefErr;
+      const nombreLoc = locMap.get(localizacionId)?.nombre ?? 'la ubicación indicada';
+      return `Hecho. ${nombre} se ha añadido correctamente a tu lista y se ha colocado en ${nombreLoc}.`;
+    }
+    return `Hecho. ${nombre} se ha añadido correctamente a tu lista.`;
+  };
+
+  // Ejecuta una de las opciones del aviso de duplicado del asistente
+  const resolverDuplicadoIA = async (opcion: 'usar' | 'nuevo' | 'cancelar') => {
+    const dup = aiDuplicado;
+    if (!dup) return;
+    setAiDuplicado(null);
+
+    if (opcion === 'cancelar') {
+      const mensaje = 'De acuerdo, no he añadido nada.';
+      setAiFeedback({ tipo: 'info', mensaje });
+      decir(mensaje);
+      return;
+    }
+
+    setProcessingAI(true);
+    setErrorMsg(null);
+    try {
+      const confirmacion =
+        opcion === 'usar' && dup.localizacionId
+          ? await colocarObjeto(dup.existenteId, dup.localizacionId)
+          : await crearObjeto(dup.sugerido, dup.localizacionId);
+      await fetchData();
+      setAiFeedback({ tipo: 'ok', mensaje: confirmacion });
+      decir(confirmacion);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'No se pudo guardar el cambio.');
+      const mensaje = 'Lo siento, no se ha podido guardar el cambio. Inténtalo de nuevo.';
+      setAiFeedback({ tipo: 'error', mensaje });
+      decir(mensaje);
+    } finally {
+      setProcessingAI(false);
+    }
+  };
+
   // Procesar comando de voz/texto con la Edge Function de Supabase
   const processVoiceCommand = async (texto: string) => {
     const limpio = texto.trim();
@@ -628,9 +729,15 @@ export default function UserHomeScreen() {
     setVoiceTranscript(limpio);
     setProcessingAI(true);
     setErrorMsg(null);
+    setAiFeedback(null);
+    setAiDuplicado(null);
+
+    // Confirmación basada en lo que realmente se ha guardado en la base de datos
+    let confirmacion: string | null = null;
 
     try {
-      const contextoObjetos = objetos.map((o) => {
+      // Solo los objetos que el huésped ve (sin los sugeridos que ha quitado)
+      const contextoObjetos = objetosVisibles.map((o) => {
         const pref = prefByObjetoId.get(o.id);
         const loc = pref ? locMap.get(pref.localizacion_id) : undefined;
         return {
@@ -659,62 +766,90 @@ export default function UserHomeScreen() {
 
       if (fnError) throw fnError;
 
-      if (aiResult.accion === 'ASIGNAR_O_MOVER' && aiResult.objeto_id && aiResult.localizacion_id) {
-        const existing = prefByObjetoId.get(aiResult.objeto_id);
-        if (existing) {
-          const { error } = await supabase
-            .from('preferencias')
-            .update({
-              localizacion_id: aiResult.localizacion_id,
-              actualizado_en: new Date().toISOString(),
-            })
-            .eq('id', existing.id);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from('preferencias').insert({
-            reserva_id: session.reservaId,
-            objeto_id: aiResult.objeto_id,
-            localizacion_id: aiResult.localizacion_id,
-          });
-          if (error) throw error;
-        }
-        await fetchData();
-      } else if (aiResult.accion === 'CREAR_Y_ASIGNAR' && aiResult.nombre_objeto) {
-        const { data: newObj, error: objErr } = await supabase
-          .from('objetos')
-          .insert({
-            nombre: aiResult.nombre_objeto,
-            reserva_id: session.reservaId,
-          })
-          .select('id, nombre, reserva_id')
-          .single();
+      const esCrear =
+        (aiResult.accion === 'CREAR_Y_ASIGNAR' || aiResult.accion === 'CREAR_SOLO') &&
+        aiResult.nombre_objeto;
+      const esColocar = aiResult.accion === 'ASIGNAR_O_MOVER' && aiResult.objeto_id;
+      const localizacionId: string | null =
+        aiResult.accion === 'CREAR_SOLO' ? null : aiResult.localizacion_id ?? null;
 
-        if (objErr) throw objErr;
+      // Objeto de la lista al que se refiere la IA (cuando responde "colocar o mover")
+      const objetoIA = esColocar
+        ? objetosVisibles.find((o) => o.id === aiResult.objeto_id)
+        : undefined;
+      // ¿La persona ha pedido AÑADIR algo? ("añade", "agrega", "uno nuevo"...)
+      const pideAnadir = /\b(anad|agreg|inclu|nuev|crea|apunt|registr)/.test(
+        normalizarNombre(limpio),
+      );
 
-        if (newObj && aiResult.localizacion_id) {
-          const { error: prefErr } = await supabase.from('preferencias').insert({
-            reserva_id: session.reservaId,
-            objeto_id: newObj.id,
-            localizacion_id: aiResult.localizacion_id,
-          });
-          if (prefErr) throw prefErr;
-        }
-        await fetchData();
-      } else if (aiResult.accion === 'CREAR_SOLO' && aiResult.nombre_objeto) {
-        const { error: objErr } = await supabase.from('objetos').insert({
-          nombre: aiResult.nombre_objeto,
-          reserva_id: session.reservaId,
+      // Objeto repetido: o la IA quiere crear uno con un nombre que ya existe, o la persona
+      // pide añadir algo que ya tiene y la IA lo ha asociado al existente
+      const dupExistente = esCrear
+        ? buscarDuplicado(aiResult.nombre_objeto)?.existente
+        : pideAnadir
+          ? objetoIA
+          : undefined;
+
+      if (dupExistente) {
+        const nombreLoc = localizacionId ? locMap.get(localizacionId)?.nombre : undefined;
+        const sugerido =
+          buscarDuplicado(dupExistente.nombre)?.sugerido ?? `${dupExistente.nombre} 2`;
+        setAiDuplicado({
+          nombre: dupExistente.nombre,
+          sugerido,
+          existenteId: dupExistente.id,
+          existenteNombre: dupExistente.nombre,
+          localizacionId,
+          nombreLoc: nombreLoc ?? null,
         });
-        if (objErr) throw objErr;
+        decir(
+          `No he añadido nada todavía: ya tienes ${dupExistente.nombre} en tu lista. ` +
+            (localizacionId
+              ? `Puedes usar el que ya tienes y colocarlo en ${nombreLoc ?? 'esa ubicación'}, `
+              : '') +
+            `añadir otro como ${sugerido}, o cancelar. Elige una opción en pantalla.`,
+        );
+        return;
+      }
+
+      let mensajeSinCambios: string | null = null;
+
+      if (esColocar && aiResult.localizacion_id) {
+        confirmacion = await colocarObjeto(aiResult.objeto_id, aiResult.localizacion_id);
+        await fetchData();
+      } else if (esColocar && objetoIA) {
+        // La IA reconoce el objeto pero no sabe dónde ponerlo: no se ha cambiado nada
+        mensajeSinCambios = `Ya tienes ${objetoIA.nombre} en tu lista. Dime dónde quieres colocarlo, por ejemplo: pon ${objetoIA.nombre.toLowerCase()} en la mesita.`;
+      } else if (esCrear) {
+        confirmacion = await crearObjeto(aiResult.nombre_objeto, localizacionId);
         await fetchData();
       }
 
-      if (aiResult.respuesta_voz) {
-        speakText(aiResult.respuesta_voz);
+      if (confirmacion) {
+        setAiFeedback({ tipo: 'ok', mensaje: confirmacion });
+        decir(confirmacion);
+      } else {
+        // No se ha guardado nada: nunca se repite una frase de la IA que diga que sí
+        // ("he añadido...", "he colocado..."); solo se usa si es una pregunta o aclaración
+        const respuestaIA: string = aiResult?.respuesta_voz ?? '';
+        const diceQueHizoAlgo =
+          /\b(he |hecho|listo|anadid|colocad|movid|guardad|registrad|apuntad)/.test(
+            normalizarNombre(respuestaIA),
+          );
+        const mensaje =
+          mensajeSinCambios ??
+          (respuestaIA && !diceQueHizoAlgo
+            ? respuestaIA
+            : 'No he hecho ningún cambio. Dime qué objeto quieres añadir o mover, por ejemplo: guarda mis gafas en la mesita.');
+        setAiFeedback({ tipo: 'info', mensaje });
+        decir(mensaje);
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'No se pudo procesar tu instrucción por voz.');
-      speakText('Lo siento, hubo un problema al procesar tu petición.');
+      const mensaje =
+        'Lo siento, no se ha podido guardar el cambio. Inténtalo de nuevo.';
+      setAiFeedback({ tipo: 'error', mensaje });
+      decir(mensaje);
     } finally {
       setProcessingAI(false);
     }
@@ -723,6 +858,8 @@ export default function UserHomeScreen() {
   const handleStartListening = () => {
     Speech.stop();
     setIsSpeaking(false);
+    setAiFeedback(null);
+    setAiDuplicado(null);
 
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const SpeechRecognition =
@@ -1081,42 +1218,13 @@ export default function UserHomeScreen() {
                         style={styles.addInput}
                         value={newObjectName}
                         onChangeText={cambiarNombreNuevo}
-                        placeholder={
-                          dictado.soportado
-                            ? "Escribe o dicta un objeto (ej: Gafas, Cargador...)"
-                            : "Añadir objeto personal (ej: Gafas, Cargador...)"
-                        }
+                        placeholder="Añadir objeto personal (ej: Gafas, Cargador...)"
                         placeholderTextColor={COLORS.mutedText}
                         onSubmitEditing={handleAddObject}
                         returnKeyType="done"
                         accessibilityLabel="Nombre del nuevo objeto personal"
                         accessibilityHint="Escribe el nombre de un objeto para añadirlo a tu lista"
                       />
-                      {dictado.soportado ? (
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.micBtn,
-                            dictado.escuchando && styles.micBtnActive,
-                            pressed && styles.pressed,
-                          ]}
-                          onPress={
-                            dictado.escuchando ? dictado.detener : dictado.empezar
-                          }
-                          accessibilityRole="button"
-                          accessibilityLabel={
-                            dictado.escuchando
-                              ? "Detener el dictado"
-                              : "Dictar el nombre del objeto por voz"
-                          }
-                          accessibilityState={{ busy: dictado.escuchando }}
-                        >
-                          <MaterialIcons
-                            name={dictado.escuchando ? "stop" : "mic"}
-                            size={20}
-                            color={dictado.escuchando ? "#FFFFFF" : COLORS.text}
-                          />
-                        </Pressable>
-                      ) : null}
                       <Pressable
                         style={({ pressed }) => [
                           styles.addBtn,
@@ -1199,30 +1307,6 @@ export default function UserHomeScreen() {
                             )}
                           </Pressable>
                         </View>
-                      </View>
-                    ) : null}
-
-                    {/* Estado del dictado por voz */}
-                    {dictado.escuchando || dictado.error ? (
-                      <View
-                        style={styles.dictadoStatus}
-                        accessibilityLiveRegion="polite"
-                        accessibilityRole={dictado.error ? "alert" : undefined}
-                      >
-                        <MaterialIcons
-                          name={dictado.error ? "mic-off" : "graphic-eq"}
-                          size={16}
-                          color={dictado.error ? COLORS.danger : COLORS.accent}
-                        />
-                        <Text
-                          style={[
-                            styles.dictadoStatusText,
-                            dictado.error ? { color: COLORS.danger } : null,
-                          ]}
-                        >
-                          {dictado.error ??
-                            "Escuchando… di el nombre del objeto"}
-                        </Text>
                       </View>
                     ) : null}
 
@@ -1319,9 +1403,11 @@ export default function UserHomeScreen() {
                                         color={COLORS.mutedText}
                                       />
                                     </Pressable>
-                                    {isCustom ? (
-                                      <View style={styles.customTag}>
-                                        <Text style={styles.customTagText}>Personal</Text>
+                                    {!isCustom ? (
+                                      <View style={styles.sugeridoTag}>
+                                        <Text style={styles.sugeridoTagText}>
+                                          Sugerido
+                                        </Text>
                                       </View>
                                     ) : null}
                                   </View>
@@ -1675,8 +1761,115 @@ export default function UserHomeScreen() {
         </View>
       </Modal>
 
-      {/* Banner flotante con lo que entendió el micrófono */}
-      {(isListening || processingAI || voiceTranscript) && (
+      {/* El asistente ha detectado un objeto con el mismo nombre: se pregunta qué hacer */}
+      {aiDuplicado && !isListening && !processingAI ? (
+        <View
+          style={[styles.voiceBanner, styles.voiceDupCard]}
+          accessibilityLiveRegion="polite"
+        >
+          <View style={styles.duplicadoHeader}>
+            <MaterialIcons name="content-copy" size={20} color={COLORS.warning} />
+            <Text style={styles.duplicadoTitle}>
+              Ya tienes «{aiDuplicado.existenteNombre}» en tu lista
+            </Text>
+          </View>
+          {voiceTranscript ? (
+            <Text style={styles.duplicadoText}>Has dicho: «{voiceTranscript}»</Text>
+          ) : null}
+          <View style={styles.duplicadoActions}>
+            {aiDuplicado.localizacionId ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.duplicadoBtn,
+                  styles.duplicadoAddBtn,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => resolverDuplicadoIA('usar')}
+                accessibilityRole="button"
+                accessibilityLabel={`Usar ${aiDuplicado.existenteNombre} que ya tengo y colocarlo en ${aiDuplicado.nombreLoc ?? 'esa ubicación'}`}
+              >
+                <Text style={styles.duplicadoAddText}>
+                  Usar el que ya tengo
+                  {aiDuplicado.nombreLoc ? ` (a ${aiDuplicado.nombreLoc})` : ''}
+                </Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={({ pressed }) => [
+                styles.duplicadoBtn,
+                aiDuplicado.localizacionId ? styles.duplicadoCancelBtn : styles.duplicadoAddBtn,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => resolverDuplicadoIA('nuevo')}
+              accessibilityRole="button"
+              accessibilityLabel={`Añadir otro como ${aiDuplicado.sugerido}`}
+            >
+              <Text
+                style={
+                  aiDuplicado.localizacionId
+                    ? styles.duplicadoCancelText
+                    : styles.duplicadoAddText
+                }
+              >
+                Añadir como «{aiDuplicado.sugerido}»
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.duplicadoBtn,
+                styles.duplicadoCancelBtn,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => resolverDuplicadoIA('cancelar')}
+              accessibilityRole="button"
+              accessibilityLabel="Cancelar, no añadir nada"
+            >
+              <Text style={styles.duplicadoCancelText}>Cancelar</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : /* Resultado de la petición al asistente: confirma si se ha guardado o no */
+      aiFeedback && !isListening && !processingAI ? (
+        <View
+          style={[
+            styles.voiceBanner,
+            aiFeedback.tipo === 'ok' && styles.voiceBannerOk,
+            aiFeedback.tipo === 'error' && styles.voiceBannerError,
+          ]}
+          accessibilityLiveRegion="polite"
+        >
+          <MaterialIcons
+            name={
+              aiFeedback.tipo === 'ok'
+                ? 'check-circle'
+                : aiFeedback.tipo === 'error'
+                  ? 'error-outline'
+                  : 'smart-toy'
+            }
+            size={22}
+            color="#FFFFFF"
+          />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.voiceBannerText}>{aiFeedback.mensaje}</Text>
+            {voiceTranscript ? (
+              <Text style={styles.voiceBannerHeard} numberOfLines={2}>
+                Has dicho: «{voiceTranscript}»
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => {
+              setAiFeedback(null);
+              setVoiceTranscript(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar el mensaje del asistente"
+            hitSlop={8}
+          >
+            <MaterialIcons name="close" size={20} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      ) : (isListening || processingAI || voiceTranscript) && (
         <View style={styles.voiceBanner} accessibilityLiveRegion="polite">
           <MaterialIcons
             name={isListening ? 'mic' : 'smart-toy'}
@@ -2335,31 +2528,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     textAlign: "center",
   },
-  micBtn: {
-    backgroundColor: COLORS.lightGray,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  micBtnActive: {
-    backgroundColor: COLORS.accent,
-    borderColor: COLORS.accent,
-  },
-  dictadoStatus: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 10,
-  },
-  dictadoStatusText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
-    color: COLORS.accent,
-  },
   sugeridoTag: {
     backgroundColor: COLORS.lightGray,
     paddingHorizontal: 8,
@@ -2637,6 +2805,28 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
+  },
+  voiceDupCard: {
+    backgroundColor: COLORS.card,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.warning,
+    gap: 10,
+  },
+  voiceBannerOk: {
+    backgroundColor: COLORS.success,
+  },
+  voiceBannerError: {
+    backgroundColor: COLORS.danger,
+  },
+  voiceBannerHeard: {
+    color: '#FFFFFF',
+    opacity: 0.85,
+    fontSize: 12,
+    fontFamily: 'AtkinsonHyperlegible_400Regular_Italic',
   },
   voiceBanner: {
     position: 'absolute',
