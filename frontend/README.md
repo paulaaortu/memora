@@ -1,56 +1,70 @@
-# Welcome to your Expo app 👋
+# Memora
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Visión general del proyecto
+Memora es una aplicación **React Native** (usando Expo) que permite a los usuarios gestionar objetos y reservas a través de una interfaz amigable y accesible. Incluye dos tipos de usuarios:
+- **Administrador**: Acceso completo para crear, editar y eliminar habitaciones y reservas.
+- **Huésped**: Visualiza su reserva y objetos asociados.
 
-## Get started
+La aplicación incorpora un asistente de IA por voz que permite interactuar sin necesidad de usar el teclado, manteniendo la accesibilidad para lectores de pantalla.
 
-1. Install dependencies
+## Funcionalidades principales
+- **Login** con credenciales de administrador o huésped.
+- **Panel de administrador** para gestionar habitaciones y reservas.
+- **Perfil de usuario** con preferencias y edición de datos.
+- **Asistente de IA** integrado en un botón flotante que muestra mensajes dentro del propio badge.
+- **Accesibilidad**: uso de iconos en lugar de flechas textuales, foco en el botón de asistente, tamaños de fuente mínimos de 15 px.
 
-   ```bash
-   npm install
-   ```
+## Requisitos y configuración
+### Prerrequisitos
+- Node.js (>= 18) y npm o pnpm.
+- Expo CLI (`npm i -g expo-cli`).
+- Un proyecto de Supabase (URL y KEY) configurado en un archivo **.env** en la raíz del proyecto.
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+### Instalación
 ```bash
-npm run reset-project
+# Clonar el repositorio (si aún no lo tienes)
+git clone <url-del-repositorio>
+cd memora/frontend
+
+# Instalar dependencias
+pnpm install   # En Windows, los comandos de instalación de paquetes se ejecutan fuera del sandbox
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### Variables de entorno
+Crea un archivo `.env` en la raíz del proyecto con las siguientes claves (usa tus propios valores de Supabase):
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+> **Nota**: No incluyas credenciales reales en el repositorio.
 
-### Other setup steps
+## Ejecutar la aplicación
+```bash
+# Iniciar el servidor de desarrollo
+expo start
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+# Opciones de ejecución
+expo run:web      # Ejecutar en el navegador
+expo run:android  # Ejecutar en un dispositivo Android o emulador
+expo run:ios      # Ejecutar en iOS (requiere macOS)
+```
 
-## Learn more
+### Navegación básica
+1. **Pantalla de login** – Inicia sesión con las credenciales proporcionadas.
+2. **Panel de administrador** – Acceso mediante *admin@gmail.com* / `123456`.
+3. **Vista de huésped** – Acceso mediante *huesped@gmail.com* / reserva `R1`.
+4. **Asistente de IA** – Pulsa el botón flotante (micrófono) para interactuar con la voz. Los mensajes aparecen dentro del mismo badge.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Credenciales de ejemplo
+| Tipo | Email | Contraseña | Reserva |
+|------|-------|------------|---------|
+| Administrador | `admin@gmail.com` | `123456` | N/A |
+| Huésped | `huesped@gmail.com` | N/A | `R1` |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Guía de estilo y accesibilidad
+- **Idioma**: La aplicación se renderiza con `<html lang="es">`.
+- **Tamaño de fuente mínimo**: 15 px en todos los componentes, incluidas guías espaciales e inputs.
+- **Iconos**: Todas las flechas que no son iconos se sustituyeron por `MaterialIcons` (por ejemplo, `arrow-back`). Los iconos tienen `accessible={false}` para no interferir con lectores de pantalla.
+- **Botón de asistente IA**: Se ha colocado como primer foco del tabulador y su badge muestra los mensajes del asistente.
 
-## Join the community
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
