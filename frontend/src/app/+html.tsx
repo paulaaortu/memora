@@ -1,20 +1,30 @@
-import { ScrollViewStyleReset } from "expo-router/html";
-import type { PropsWithChildren } from "react";
+import React from "react";
+import {
+  ScrollViewStyleReset,
+  useServerDocumentContext,
+} from "expo-router/html";
 
-export default function Root({ children }: PropsWithChildren) {
+export default function Root({ children }: { children: React.ReactNode }) {
+  const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } =
+    useServerDocumentContext();
+
   return (
-    <html lang="es">
+    <html lang="es" {...htmlAttributes}>
       <head>
         <title>Memora</title>
         <meta charSet="utf-8" />
-        <meta name="google" content="notranslate" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1"
+          content="width=device-width, initial-scale=1, shrink-to-fit=no"
         />
         <ScrollViewStyleReset />
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }
