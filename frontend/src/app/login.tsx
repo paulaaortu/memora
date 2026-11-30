@@ -323,7 +323,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   linkText: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     fontSize: 15,
     color: COLORS.mutedText,
   },
@@ -365,14 +365,14 @@ const s = StyleSheet.create({
   errorText: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.danger,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
 
   /* Campos */
   fieldGroup: { marginBottom: 18 },
   label: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     fontSize: 15,
     color: COLORS.text,
     marginBottom: 8,
@@ -393,17 +393,17 @@ const s = StyleSheet.create({
   button: {
     backgroundColor: COLORS.accent,
     borderRadius: 6,
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: 6,
   },
   buttonDisabled: { opacity: 0.65 },
   buttonText: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 15,
+    fontSize: 16,
     color: '#fff',
   },
   buttonArrow: {
@@ -414,14 +414,14 @@ const s = StyleSheet.create({
 
   /* Cambio de modo */
   toggleModoBtn: {
-    marginTop: 16,
+    marginTop: 18,
     alignItems: 'center',
     paddingVertical: 8,
   },
   toggleModoText: {
     color: COLORS.text,
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 15.5,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     textDecorationLine: 'underline',
   },
 
