@@ -11,6 +11,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { CampoTexto } from '../components/campo-texto';
 import { Redirect, useRouter } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -139,7 +140,7 @@ export default function LoginScreen() {
         {conCuenta ? null : (
           <View style={s.fieldGroup}>
             <Text style={s.label}>Número de reserva *</Text>
-            <TextInput
+            <CampoTexto
               style={s.input}
               value={reservationNumber}
               onChangeText={setReservationNumber}
@@ -149,14 +150,14 @@ export default function LoginScreen() {
               autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={handleEnterSubmit}
-              accessibilityLabel="Número de reserva"
+              accessibilityLabel="Número de reserva, por ejemplo R-2026-0040"
             />
           </View>
         )}
 
         <View style={s.fieldGroup}>
           <Text style={s.label}>Correo electrónico *</Text>
-          <TextInput
+          <CampoTexto
             style={s.input}
             value={email}
             onChangeText={setEmail}
@@ -174,7 +175,7 @@ export default function LoginScreen() {
         {conCuenta ? (
           <View style={s.fieldGroup}>
             <Text style={s.label}>Contraseña *</Text>
-            <TextInput
+            <CampoTexto
               style={s.input}
               value={password}
               onChangeText={setPassword}

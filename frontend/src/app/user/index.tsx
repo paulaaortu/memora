@@ -14,6 +14,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { CampoTexto } from "../../components/campo-texto";
 import { Redirect, useRouter } from "expo-router";
 import { Image as ExpoImage } from "expo-image";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -69,7 +70,6 @@ interface Preferencia {
   actualizado_en: string;
 }
 
-type ZoneFilter = "todas" | "habitacion" | "bano";
 
 function isBathroomLocation(loc: Localizacion): boolean {
   const text = `${loc.nombre} ${loc.descripcion_voz ?? ""}`
@@ -126,7 +126,6 @@ export default function UserHomeScreen() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
-  const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("todas");
   const [newObjectName, setNewObjectName] = useState("");
   // Aviso cuando se intenta añadir un objeto con un nombre que ya está en la lista
   const [duplicado, setDuplicado] = useState<{
@@ -138,7 +137,6 @@ export default function UserHomeScreen() {
 
   const [pickerVisible, setPickerVisible] = useState(false);
   const [selectedObjeto, setSelectedObjeto] = useState<Objeto | null>(null);
-  const [pickerZone, setPickerZone] = useState<ZoneFilter>("todas");
   const [enlargedImage, setEnlargedImage] = useState<{
     title: string;
     source: any;
@@ -338,27 +336,10 @@ export default function UserHomeScreen() {
     return map;
   }, [preferencias]);
 
-  const roomLocations = useMemo(
-    () => localizaciones.filter((l) => !isBathroomLocation(l)),
-    [localizaciones],
-  );
 
-  const bathroomLocations = useMemo(
-    () => localizaciones.filter((l) => isBathroomLocation(l)),
-    [localizaciones],
-  );
 
-  const visibleLocations = useMemo(() => {
-    if (zoneFilter === "habitacion") return roomLocations;
-    if (zoneFilter === "bano") return bathroomLocations;
-    return localizaciones;
-  }, [zoneFilter, roomLocations, bathroomLocations, localizaciones]);
-
-  const pickerLocations = useMemo(() => {
-    if (pickerZone === "habitacion") return roomLocations;
-    if (pickerZone === "bano") return bathroomLocations;
-    return localizaciones;
-  }, [pickerZone, roomLocations, bathroomLocations, localizaciones]);
+  // Sin filtros por zona: el selector muestra todas las ubicaciones de la habitación y el baño
+  const pickerLocations = localizaciones;
 
   const assignedCountByZone = useMemo(() => {
     let room = 0;
@@ -393,17 +374,8 @@ export default function UserHomeScreen() {
   const hayCatalogo = objetos.some((o) => o.reserva_id === null);
   const numOcultos = objetos.length - objetosVisibles.length;
 
-  const filteredObjetos = useMemo(() => {
-    if (zoneFilter === "todas") return objetosVisibles;
-    return objetosVisibles.filter((obj) => {
-      const pref = prefByObjetoId.get(obj.id);
-      if (!pref) return true;
-      const loc = locMap.get(pref.localizacion_id);
-      if (!loc) return true;
-      const isBath = isBathroomLocation(loc);
-      return zoneFilter === "bano" ? isBath : !isBath;
-    });
-  }, [objetos, zoneFilter, prefByObjetoId, locMap]);
+  // Sin filtros por zona: se muestran siempre todos los objetos de la lista
+  const filteredObjetos = objetosVisibles;
 
   // Resumen completo de objetos para lectura en voz alta
   const objectsSummaryText = useMemo(() => {
@@ -459,7 +431,6 @@ export default function UserHomeScreen() {
 
   const handleOpenPicker = (objeto: Objeto) => {
     setSelectedObjeto(objeto);
-    setPickerZone(zoneFilter);
     setPickerVisible(true);
   };
 
@@ -654,6 +625,7 @@ export default function UserHomeScreen() {
 
   // Marca o desmarca "necesito las zonas de paso libres" para toda la estancia
   const handleToggleAccesoLibre = async () => {
+    if (guardandoAcceso) return; // ya se está guardando el cambio anterior
     const nuevo = !accesoLibre;
     setAccesoLibre(nuevo); // se muestra al momento y se deshace si falla
     setGuardandoAcceso(true);
@@ -1256,49 +1228,8 @@ export default function UserHomeScreen() {
                 >
                   {/* Columna de Objetos */}
                   <View style={[styles.column, isWide && styles.columnMain]}>
-                    {/* Filtro rápido + Leer mis objetos */}
+                    {/* Leer mis objetos */}
                     <View style={styles.filterBarRow}>
-                      <View style={styles.filterRowInline} accessibilityRole="tablist">
-                        {(
-                          [
-                            { key: "todas", label: `Todas (${localizaciones.length})` },
-                            {
-                              key: "habitacion",
-                              label: `Habitación (${roomLocations.length})`,
-                            },
-                            {
-                              key: "bano",
-                              label: `Baño (${bathroomLocations.length})`,
-                            },
-                          ] as const
-                        ).map((tab) => {
-                          const active = zoneFilter === tab.key;
-                          return (
-                            <Pressable
-                              key={tab.key}
-                              style={({ pressed }) => [
-                                styles.filterChip,
-                                active && styles.filterChipActive,
-                                pressed && styles.pressed,
-                              ]}
-                              onPress={() => setZoneFilter(tab.key)}
-                              accessibilityRole="tab"
-                              accessibilityLabel={`Mostrar objetos en ${tab.label}`}
-                              accessibilityState={{ selected: active }}
-                            >
-                              <Text
-                                style={[
-                                  styles.filterChipText,
-                                  active && styles.filterChipTextActive,
-                                ]}
-                              >
-                                {tab.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-
                       <Pressable
                         style={({ pressed }) => [
                           styles.speakBtn,
@@ -1324,7 +1255,7 @@ export default function UserHomeScreen() {
 
                     {/* Añadir nuevo objeto */}
                     <View style={styles.addObjectCard}>
-                      <TextInput
+                      <CampoTexto
                         style={styles.addInput}
                         value={newObjectName}
                         onChangeText={cambiarNombreNuevo}
@@ -1429,9 +1360,12 @@ export default function UserHomeScreen() {
                         pressed && styles.pressed,
                       ]}
                       onPress={handleToggleAccesoLibre}
-                      disabled={guardandoAcceso}
+                      // No se desactiva mientras guarda (el lector diría "no disponible");
+                      // el propio handler ignora toques repetidos
                       accessibilityRole="checkbox"
-                      accessibilityState={{ checked: accesoLibre, busy: guardandoAcceso }}
+                      // React Native Web ignora accessibilityState: el estado va en aria-checked
+                      aria-checked={accesoLibre}
+                      accessibilityState={{ checked: accesoLibre }}
                       accessibilityLabel="Necesito las zonas de paso libres. El personal no dejará objetos ni muebles en el paso"
                     >
                       <MaterialIcons
@@ -1736,41 +1670,6 @@ export default function UserHomeScreen() {
               </Pressable>
             </View>
 
-            <View style={styles.modalFilterRow} accessibilityRole="tablist">
-              {(
-                [
-                  { key: "todas", label: "Todas" },
-                  { key: "habitacion", label: "Habitación" },
-                  { key: "bano", label: "Baño" },
-                ] as const
-              ).map((tab) => {
-                const active = pickerZone === tab.key;
-                return (
-                  <Pressable
-                    key={tab.key}
-                    style={({ pressed }) => [
-                      styles.filterChip,
-                      active && styles.filterChipActive,
-                      pressed && styles.pressed,
-                    ]}
-                    onPress={() => setPickerZone(tab.key)}
-                    accessibilityRole="tab"
-                    accessibilityLabel={`Filtrar zonas por ${tab.label}`}
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        active && styles.filterChipTextActive,
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <ScrollView style={styles.modalList}>
               {pickerLocations.length === 0 ? (
                 <Text style={styles.emptySubtitle}>
@@ -1795,6 +1694,7 @@ export default function UserHomeScreen() {
                       onPress={() => handleSelectLocation(loc)}
                       accessibilityRole="button"
                       accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? "Baño" : "Habitación"}${isSelected ? ", seleccionada actualmente" : ""}`}
+                      aria-pressed={isSelected}
                       accessibilityState={{ selected: isSelected }}
                     >
                       <View style={{ flex: 1 }}>
@@ -1967,13 +1867,14 @@ export default function UserHomeScreen() {
             <Text style={[styles.pageSubtitle, { marginBottom: 12 }]}>
               Dime qué quieres hacer (ej: "Añade mi cargador en el escritorio" o "He movido las llaves al armario").
             </Text>
-            <TextInput
+            <CampoTexto
               style={[styles.addInput, { marginBottom: 12 }]}
               value={manualCommand}
               onChangeText={setManualCommand}
               placeholder="Escribe o dicta con el teclado..."
               placeholderTextColor={COLORS.mutedText}
               autoFocus
+              accessibilityLabel="Instrucción para el asistente, por ejemplo: añade mi cargador en el escritorio"
             />
             <Pressable
               style={styles.chooseLocationBtn}
@@ -2275,37 +2176,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
     marginBottom: 12,
-  },
-  filterRowInline: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  filterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 14,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 6,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  filterChipActive: {
-    backgroundColor: COLORS.text,
-    borderColor: COLORS.text,
-  },
-  filterChipText: {
-    fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_400Regular",
-    color: COLORS.text,
-  },
-  filterChipTextActive: {
-    color: "#FFFFFF",
   },
   loadingCard: {
     backgroundColor: COLORS.card,
@@ -2792,11 +2662,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
-  },
-  modalFilterRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 14,
   },
   modalList: {
     maxHeight: 380,

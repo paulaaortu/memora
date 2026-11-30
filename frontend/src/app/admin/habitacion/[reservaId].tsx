@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CampoTexto } from '../../../components/campo-texto';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -779,6 +780,7 @@ export default function AdminHabitacionDetalleScreen() {
                                 disabled={enSitio}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Confirmar que ${nombre} está en su sitio`}
+                                aria-pressed={enSitio}
                                 accessibilityState={{ disabled: enSitio, selected: enSitio }}
                               >
                                 <MaterialIcons name="check" size={17} color={COLORS.success} />
@@ -926,6 +928,7 @@ export default function AdminHabitacionDetalleScreen() {
                     ]}
                     onPress={() => setMoveLocId(null)}
                     accessibilityRole="radio"
+                    aria-checked={moveLocId === null}
                     accessibilityState={{ checked: moveLocId === null }}
                     accessibilityLabel="Fuera de la habitación"
                   >
@@ -961,6 +964,7 @@ export default function AdminHabitacionDetalleScreen() {
                         ]}
                         onPress={() => setMoveLocId(loc.id)}
                         accessibilityRole="radio"
+                        aria-checked={selected}
                         accessibilityState={{ checked: selected }}
                         accessibilityLabel={`${loc.nombre}${loc.descripcion_voz ? `, ${loc.descripcion_voz}` : ''
                           }`}
@@ -1005,6 +1009,7 @@ export default function AdminHabitacionDetalleScreen() {
                         onPress={() => setMoveMotivo(m)}
                         accessibilityRole="button"
                         accessibilityLabel={`Motivo: ${m}`}
+                        aria-pressed={active}
                         accessibilityState={{ selected: active }}
                       >
                         <Text style={[base.chipText, active && base.chipTextActive]}>{m}</Text>
@@ -1012,7 +1017,7 @@ export default function AdminHabitacionDetalleScreen() {
                     );
                   })}
                 </View>
-                <TextInput
+                <CampoTexto
                   style={base.input}
                   value={moveMotivo}
                   onChangeText={setMoveMotivo}

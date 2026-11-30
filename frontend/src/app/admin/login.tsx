@@ -10,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { CampoTexto } from '../../components/campo-texto';
 import { useRouter } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -126,7 +127,7 @@ export default function AdminLoginScreen() {
 
         <View style={s.fieldGroup}>
           <Text style={s.label}>Correo electrónico *</Text>
-          <TextInput
+          <CampoTexto
             style={s.input}
             value={email}
             onChangeText={setEmail}
@@ -141,7 +142,7 @@ export default function AdminLoginScreen() {
 
         <View style={s.fieldGroup}>
           <Text style={s.label}>Contraseña *</Text>
-          <TextInput
+          <CampoTexto
             style={s.input}
             value={password}
             onChangeText={setPassword}

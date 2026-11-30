@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CampoTexto } from '../../components/campo-texto';
 import { Redirect, useRouter } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -422,7 +423,7 @@ export default function PerfilScreen() {
                       confirmar.
                     </Text>
                     <Text style={styles.label}>Contraseña</Text>
-                    <TextInput
+                    <CampoTexto
                       style={base.input}
                       value={password}
                       onChangeText={setPassword}

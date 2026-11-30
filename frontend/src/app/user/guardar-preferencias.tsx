@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CampoTexto } from '../../components/campo-texto';
 import { Redirect, useRouter } from 'expo-router';
 import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -228,6 +229,7 @@ export default function GuardarPreferenciasScreen() {
                     setError('');
                   }}
                   accessibilityRole="radio"
+                  aria-checked={choice === 'no'}
                   accessibilityState={{ checked: choice === 'no' }}
                   accessibilityLabel="No guardar mis preferencias. Tu sesión solo se guardará durante tu estancia."
                 >
@@ -269,6 +271,7 @@ export default function GuardarPreferenciasScreen() {
                     setError('');
                   }}
                   accessibilityRole="radio"
+                  aria-checked={choice === 'si'}
                   accessibilityState={{ checked: choice === 'si' }}
                   accessibilityLabel="Guardar mis preferencias creando una cuenta. Podrás recuperarlas en futuras estancias."
                 >
@@ -316,7 +319,7 @@ export default function GuardarPreferenciasScreen() {
 
                     <View style={styles.inputGroup}>
                       <Text style={styles.label}>Nombre *</Text>
-                      <TextInput
+                      <CampoTexto
                         style={base.input}
                         value={nombre}
                         onChangeText={setNombre}
@@ -330,7 +333,7 @@ export default function GuardarPreferenciasScreen() {
 
                     <View style={styles.inputGroup}>
                       <Text style={styles.label}>Contraseña *</Text>
-                      <TextInput
+                      <CampoTexto
                         style={base.input}
                         value={password}
                         onChangeText={setPassword}
@@ -341,12 +344,13 @@ export default function GuardarPreferenciasScreen() {
                         autoCorrect={false}
                         autoComplete="new-password"
                         onSubmitEditing={handleCreateAccount}
-                        accessibilityLabel="Contraseña"
+                        accessibilityLabel={`Contraseña, mínimo ${MIN_PASSWORD} caracteres`}
                       />
                       <Pressable
                         style={({ pressed }) => [styles.toggleRow, pressed && base.pressed]}
                         onPress={() => setShowPassword((v) => !v)}
                         accessibilityRole="switch"
+                        aria-checked={showPassword}
                         accessibilityState={{ checked: showPassword }}
                         accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Ver contraseña en texto'}
                       >
