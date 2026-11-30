@@ -525,10 +525,10 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   bodyText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   fullBtn: {
     flex: 0,
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   prefPlaceText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
   },
@@ -576,10 +576,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   confirmText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.danger,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   dangerCard: {
     borderColor: COLORS.dangerSoft,
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   label: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
   },
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   },
   dangerBtnText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
 });

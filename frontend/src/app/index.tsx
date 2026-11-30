@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     color: "#4A2D28",
-    fontSize: 14,
+    fontSize: 16,
   },
   container: {
     flex: 1,
@@ -93,13 +93,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
     color: "#BA0071",
     marginBottom: 12,
   },
   info: {
-    fontSize: 14,
+    fontSize: 16,
     color: "#876D68",
     marginBottom: 4,
   },
@@ -113,6 +113,6 @@ const styles = StyleSheet.create({
   logoutText: {
     color: "#FFFFFF",
     fontWeight: "700",
-    fontSize: 14,
+    fontSize: 16,
   },
 });

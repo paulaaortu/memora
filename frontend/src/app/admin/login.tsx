@@ -269,7 +269,7 @@ const s = StyleSheet.create({
   },
   linkText: {
     fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 15,
+    fontSize: 16,
     color: COLORS.mutedText,
   },
 
@@ -307,14 +307,14 @@ const s = StyleSheet.create({
   errorText: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.danger,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
   },
 
   fieldGroup: { marginBottom: 18 },
   label: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    fontSize: 15,
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontSize: 17,
     color: COLORS.text,
     marginBottom: 8,
   },
@@ -324,7 +324,7 @@ const s = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.text,
     backgroundColor: COLORS.card,
@@ -395,7 +395,7 @@ const s = StyleSheet.create({
   },
   rightSub: {
     fontFamily: 'AtkinsonHyperlegible_400Regular',
-    fontSize: 15,
+    fontSize: 16,
     color: 'rgba(255,255,255,0.72)',
     lineHeight: 22,
   },

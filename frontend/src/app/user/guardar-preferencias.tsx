@@ -417,10 +417,10 @@ export default function GuardarPreferenciasScreen() {
       color: COLORS.text,
   },
       bodyText: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
-      lineHeight: 20,
+      lineHeight: 22,
   },
       fullBtn: {
         flex: 0,
@@ -465,7 +465,7 @@ export default function GuardarPreferenciasScreen() {
         gap: 6,
   },
       label: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_700Bold',
       color: COLORS.text,
   },
@@ -477,14 +477,14 @@ export default function GuardarPreferenciasScreen() {
       paddingVertical: 4,
   },
       toggleText: {
-        fontSize: 13,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_700Bold',
       color: COLORS.mutedText,
   },
       consentText: {
-        fontSize: 13,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
-      lineHeight: 19,
+      lineHeight: 22,
   },
 });

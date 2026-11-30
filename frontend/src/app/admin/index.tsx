@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   },
   infoMain: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },

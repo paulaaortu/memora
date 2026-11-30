@@ -1913,7 +1913,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     color: COLORS.mutedText,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   topBar: {
@@ -1949,7 +1949,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   roomBadge: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 2,
@@ -1972,7 +1972,7 @@ const styles = StyleSheet.create({
   logoutText: {
     color: COLORS.text,
     fontFamily: "AtkinsonHyperlegible_400Regular",
-    fontSize: 15,
+    fontSize: 16,
   },
   logoutTextDanger: {
     color: COLORS.danger,
@@ -1997,7 +1997,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pageSubtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     lineHeight: 22,
@@ -2017,7 +2017,7 @@ const styles = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     color: COLORS.danger,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   retryBtn: {
@@ -2028,7 +2028,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   sectionTitle: {
@@ -2058,7 +2058,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
   },
   speakBtnText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.accent,
   },
@@ -2098,10 +2098,10 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   spatialBodyText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.text,
-    lineHeight: 21,
+    lineHeight: 22,
   },
   desktopLayout: {
     width: "100%",
@@ -2160,12 +2160,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   photoPillText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   photoHint: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2213,7 +2213,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     backgroundColor: COLORS.card,
@@ -2231,7 +2231,7 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   emptyCard: {
@@ -2249,11 +2249,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     textAlign: "center",
-    lineHeight: 19,
+    lineHeight: 22,
   },
   objectsGrid: {
     gap: 10,
@@ -2313,7 +2313,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   assignedLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2340,7 +2340,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.dangerSoft,
   },
   estadoBadgeText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2357,7 +2357,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   unassignedBadgeText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.warning,
   },
@@ -2380,12 +2380,12 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   noLocationText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   motivoText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2407,7 +2407,7 @@ const styles = StyleSheet.create({
   },
   chooseLocationBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   duplicadoBox: {
@@ -2426,15 +2426,15 @@ const styles = StyleSheet.create({
   },
   duplicadoTitle: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.warning,
   },
   duplicadoText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
-    lineHeight: 19,
+    lineHeight: 22,
   },
   duplicadoActions: {
     flexDirection: "row",
@@ -2458,7 +2458,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   duplicadoCancelText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2466,7 +2466,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.text,
   },
   duplicadoAddText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: "#FFFFFF",
     textAlign: "center",
@@ -2478,7 +2478,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   sugeridoTagText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2498,15 +2498,15 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accentSoft,
   },
   accesoLibreTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   accesoLibreText: {
-    fontSize: 13,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    lineHeight: 19,
+    lineHeight: 22,
   },
   recuperarRow: {
     flexDirection: "row",
@@ -2517,7 +2517,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   recuperarLink: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     textDecorationLine: "underline",
@@ -2536,7 +2536,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconActionText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -2557,7 +2557,7 @@ const styles = StyleSheet.create({
   },
   locName: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -2573,7 +2573,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E3F2FD",
   },
   zoneTagText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   zoneTagTextRoom: {
@@ -2583,13 +2583,13 @@ const styles = StyleSheet.create({
     color: "#1565C0",
   },
   locType: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginBottom: 4,
   },
   locDesc: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     marginBottom: 8,
@@ -2607,12 +2607,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   placedChipText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   locEmpty: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 4,
@@ -2647,7 +2647,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   modalSubtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.mutedText,
     marginTop: 2,
@@ -2659,7 +2659,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   modalCloseText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2690,27 +2690,27 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   modalLocName: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   modalLocZone: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   modalLocDesc: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   selectedCheck: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.accent,
   },
   selectArrow: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2770,7 +2770,7 @@ const styles = StyleSheet.create({
   fabMicText: {
     flexShrink: 1,
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
   voiceDupCard: {
@@ -2792,7 +2792,7 @@ const styles = StyleSheet.create({
   voiceBannerHeard: {
     color: '#FFFFFF',
     opacity: 0.85,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
   voiceBanner: {
@@ -2818,7 +2818,7 @@ const styles = StyleSheet.create({
   voiceBannerText: {
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
 });

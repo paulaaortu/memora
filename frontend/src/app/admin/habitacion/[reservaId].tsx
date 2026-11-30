@@ -1065,7 +1065,7 @@ export default function AdminHabitacionDetalleScreen() {
       gap: 8,
   },
       smallMuted: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
   },
@@ -1113,7 +1113,7 @@ export default function AdminHabitacionDetalleScreen() {
       color: COLORS.text,
   },
       guestItemText: {
-        fontSize: 15,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.text,
   },
@@ -1124,7 +1124,7 @@ export default function AdminHabitacionDetalleScreen() {
       borderRadius: 6,
   },
       guestTagText: {
-        fontSize: 13,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.accent,
   },
@@ -1150,7 +1150,7 @@ export default function AdminHabitacionDetalleScreen() {
       color: COLORS.text,
   },
       saveBarHint: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
       marginTop: 2,
@@ -1166,10 +1166,10 @@ export default function AdminHabitacionDetalleScreen() {
   },
       modalNoticeText: {
         flex: 1,
-      fontSize: 15,
+      fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.warning,
-      lineHeight: 21,
+      lineHeight: 22,
   },
       modalBody: {
         flexShrink: 1,

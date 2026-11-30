@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -10,26 +10,26 @@ import {
   TouchableOpacity,
   View,
   useWindowDimensions,
-} from 'react-native';
-import { CampoTexto } from '../components/campo-texto';
-import { Redirect, useRouter } from 'expo-router';
-import { Image as ExpoImage } from 'expo-image';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useAuth } from '../context/AuthContext';
-import { useResponsive } from '../hooks/use-responsive';
+} from "react-native";
+import { CampoTexto } from "../components/campo-texto";
+import { Redirect, useRouter } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useAuth } from "../context/AuthContext";
+import { useResponsive } from "../hooks/use-responsive";
 
-const LOGO_IMAGE = require('../../assets/images/logo.svg');
-const ROOM_IMAGE = require('../../assets/images/habitacion.jpg');
+const LOGO_IMAGE = require("../../assets/images/logo.svg");
+const ROOM_IMAGE = require("../../assets/images/habitacion.jpg");
 
 const COLORS = {
-  background: '#F5F3F0',
-  text: '#4A2D28',
-  accent: '#BA0071',
-  card: '#FFFFFF',
-  border: '#DDD5CE',
-  mutedText: '#63504B',
-  danger: '#C62828',
-  rightPanel: '#3A2420',   // marrón oscuro cálido
+  background: "#F5F3F0",
+  text: "#4A2D28",
+  accent: "#BA0071",
+  card: "#FFFFFF",
+  border: "#DDD5CE",
+  mutedText: "#63504B",
+  danger: "#C62828",
+  rightPanel: "#3A2420", // marrón oscuro cálido
 };
 
 export default function LoginScreen() {
@@ -37,21 +37,21 @@ export default function LoginScreen() {
   const { session, isLoading, login, loginConCuenta } = useAuth();
   const { isPhone } = useResponsive();
   // 'reserva': número de reserva + correo · 'cuenta': correo + contraseña de su cuenta
-  const [modo, setModo] = useState<'reserva' | 'cuenta'>('reserva');
-  const [reservationNumber, setReservationNumber] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [modo, setModo] = useState<"reserva" | "cuenta">("reserva");
+  const [reservationNumber, setReservationNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { width } = useWindowDimensions();
 
-  const isDesktop = Platform.OS === 'web' && width >= 700;
+  const isDesktop = Platform.OS === "web" && width >= 700;
 
   if (!isLoading && session) {
     return <Redirect href="/user" />;
   }
 
-  const conCuenta = modo === 'cuenta';
+  const conCuenta = modo === "cuenta";
 
   const handleLogin = async () => {
     const cleanReserva = reservationNumber.trim();
@@ -60,19 +60,21 @@ export default function LoginScreen() {
     if (conCuenta ? !cleanEmail || !password : !cleanReserva || !cleanEmail) {
       setError(
         conCuenta
-          ? 'Por favor, introduce tu correo electrónico y tu contraseña.'
-          : 'Por favor, introduce tu número de reserva y tu correo electrónico.'
+          ? "Por favor, introduce tu correo electrónico y tu contraseña."
+          : "Por favor, introduce tu número de reserva y tu correo electrónico.",
       );
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(cleanEmail)) {
-      setError('Introduce un formato de correo válido (ej: huesped@hotel.com).');
+      setError(
+        "Introduce un formato de correo válido (ej: huesped@hotel.com).",
+      );
       return;
     }
 
-    setError('');
+    setError("");
     setSubmitting(true);
 
     try {
@@ -81,9 +83,11 @@ export default function LoginScreen() {
       } else {
         await login(cleanReserva, cleanEmail);
       }
-      router.replace('/user');
+      router.replace("/user");
     } catch (err: any) {
-      setError(err?.message || 'No se pudo validar tu reserva. Inténtalo de nuevo.');
+      setError(
+        err?.message || "No se pudo validar tu reserva. Inténtalo de nuevo.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -115,7 +119,9 @@ export default function LoginScreen() {
             contentFit="contain"
             accessible={false}
           />
-          <Text style={[s.logoText, isDesktop && s.logoTextDesktop]}>MEMORA</Text>
+          <Text style={[s.logoText, isDesktop && s.logoTextDesktop]}>
+            MEMORA
+          </Text>
         </View>
       </View>
 
@@ -123,16 +129,27 @@ export default function LoginScreen() {
       <View style={s.centerContent}>
         {/* Cabecera */}
         <View style={s.headerArea}>
-          <Text style={[s.heading, isDesktop && s.headingDesktop]} accessibilityRole="header">
-            {conCuenta ? 'Inicia sesión\ncon tu cuenta' : 'Accede a\ntu habitación'}
+          <Text
+            style={[s.heading, isDesktop && s.headingDesktop]}
+            accessibilityRole="header"
+          >
+            {conCuenta
+              ? "Inicia sesión\ncon tu cuenta"
+              : "Accede a\ntu habitación"}
           </Text>
           <Text style={s.subheading}>
-            {conCuenta ? 'Introduce el correo y contraseña de tu cuenta para entrar en tu reserva.' : 'Introduce tu número de reserva y el correo asociado.'}
+            {conCuenta
+              ? "Introduce el correo y contraseña de tu cuenta para entrar en tu reserva."
+              : "Introduce tu número de reserva y el correo asociado."}
           </Text>
         </View>
 
         {error ? (
-          <View style={s.errorBox} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <View
+            style={s.errorBox}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             <Text style={s.errorText}>{error}</Text>
           </View>
         ) : null}
@@ -150,7 +167,7 @@ export default function LoginScreen() {
               autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={handleEnterSubmit}
-              accessibilityLabel="Número de reserva, por ejemplo R-2026-0040"
+              accessibilityLabel="Número de reserva"
             />
           </View>
         )}
@@ -198,7 +215,11 @@ export default function LoginScreen() {
           activeOpacity={0.88}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel={conCuenta ? 'Iniciar sesión en tu cuenta' : 'Acceder a tu habitación con tu número de reserva'}
+          accessibilityLabel={
+            conCuenta
+              ? "Iniciar sesión en tu cuenta"
+              : "Acceder a tu habitación con tu número de reserva"
+          }
           accessibilityState={{ disabled: submitting }}
         >
           {submitting ? (
@@ -206,7 +227,7 @@ export default function LoginScreen() {
           ) : (
             <>
               <Text style={s.buttonText}>
-                {conCuenta ? 'Iniciar sesión' : 'Acceder a mi Habitación'}
+                {conCuenta ? "Iniciar sesión" : "Acceder a mi Habitación"}
               </Text>
               <MaterialIcons
                 name="arrow-forward"
@@ -222,20 +243,20 @@ export default function LoginScreen() {
         <Pressable
           style={s.toggleModoBtn}
           onPress={() => {
-            setModo(conCuenta ? 'reserva' : 'cuenta');
-            setError('');
+            setModo(conCuenta ? "reserva" : "cuenta");
+            setError("");
           }}
           accessibilityRole="button"
           accessibilityLabel={
             conCuenta
-              ? 'Cambiar para entrar con tu código de reserva'
-              : 'Cambiar para iniciar sesión con tu cuenta de correo y contraseña'
+              ? "Cambiar para entrar con tu código de reserva"
+              : "Cambiar para iniciar sesión con tu cuenta de correo y contraseña"
           }
         >
           <Text style={s.toggleModoText}>
             {conCuenta
-              ? 'Entrar con mi número de reserva'
-              : '¿Ya tienes una cuenta? Inicia sesión'}
+              ? "Entrar con mi número de reserva"
+              : "¿Ya tienes una cuenta? Inicia sesión"}
           </Text>
         </Pressable>
       </View>
@@ -243,9 +264,11 @@ export default function LoginScreen() {
       <View style={[s.footer, isDesktop && s.footerDesktop]}>
         <TouchableOpacity
           style={s.footerLinkRow}
-          onPress={() => router.push('/admin/login')}
+          onPress={() => router.push("/admin/login")}
           accessibilityRole="button"
-          accessibilityLabel={'Ir al panel de acceso para administradores y personal de limpieza'}
+          accessibilityLabel={
+            "Ir al panel de acceso para administradores y personal de limpieza"
+          }
         >
           <Text style={s.linkText}>Acceso para administradores</Text>
           <MaterialIcons
@@ -278,9 +301,13 @@ export default function LoginScreen() {
         />
         <View style={[StyleSheet.absoluteFill, s.rightOverlay]} />
         <View style={s.rightContent}>
-          <Text style={s.rightHeading}>{'Tus cosas,\nsiempre en su sitio.'}</Text>
+          <Text style={s.rightHeading}>
+            {"Tus cosas,\nsiempre en su sitio."}
+          </Text>
           <Text style={s.rightSub}>
-            {'Indica dónde prefieres guardar cada objeto durante tu estancia y consúltalo cuando lo necesites.'}
+            {
+              "Indica dónde prefieres guardar cada objeto durante tu estancia y consúltalo cuando lo necesites."
+            }
           </Text>
         </View>
       </View>
@@ -296,7 +323,7 @@ const s = StyleSheet.create({
   },
   rootDesktop: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: "row",
     backgroundColor: COLORS.background,
   },
 
@@ -322,10 +349,10 @@ const s = StyleSheet.create({
 
   /* Logo */
   topBar: { marginBottom: 20 },
-  logoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   logoImage: { width: 28, height: 28 },
   logoText: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     fontSize: 19,
     color: COLORS.text,
     letterSpacing: -0.3,
@@ -335,27 +362,27 @@ const s = StyleSheet.create({
   /* Link admin */
   linkRow: { marginBottom: 36 },
   footerLinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   linkText: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 16,
     color: COLORS.mutedText,
   },
 
   /* Contenido central */
   centerContent: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingVertical: 24,
   },
 
   /* Cabecera */
   headerArea: { marginBottom: 28 },
   heading: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     fontSize: 34,
     color: COLORS.text,
     lineHeight: 42,
@@ -363,7 +390,7 @@ const s = StyleSheet.create({
   },
   headingDesktop: { fontSize: 44, lineHeight: 54 },
   subheading: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     fontSize: 16,
     color: COLORS.mutedText,
     lineHeight: 24,
@@ -371,7 +398,7 @@ const s = StyleSheet.create({
 
   /* Error */
   errorBox: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: "#FFEBEE",
     borderLeftWidth: 3,
     borderLeftColor: COLORS.danger,
     paddingHorizontal: 14,
@@ -380,17 +407,17 @@ const s = StyleSheet.create({
     marginBottom: 18,
   },
   errorText: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.danger,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
   },
 
   /* Campos */
   fieldGroup: { marginBottom: 18 },
   label: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 17,
     color: COLORS.text,
     marginBottom: 8,
   },
@@ -400,8 +427,8 @@ const s = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontSize: 16,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     backgroundColor: COLORS.card,
   },
@@ -412,71 +439,71 @@ const s = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 13,
     paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: 6,
   },
   buttonDisabled: { opacity: 0.65 },
   buttonText: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     fontSize: 16,
-    color: '#fff',
+    color: "#fff",
   },
   buttonArrow: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     fontSize: 20,
-    color: '#fff',
+    color: "#fff",
   },
 
   /* Cambio de modo */
   toggleModoBtn: {
     marginTop: 18,
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 8,
   },
   toggleModoText: {
     color: COLORS.text,
-    fontSize: 15.5,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    textDecorationLine: 'underline',
+    fontSize: 16,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    textDecorationLine: "underline",
   },
 
   /* Footer */
   footer: {
-    marginTop: 'auto',
+    marginTop: "auto",
     paddingTop: 18,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     gap: 4,
   },
   footerDesktop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     gap: 0,
   },
   footerText: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    fontSize: 11,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
+    fontSize: 16,
     color: COLORS.mutedText,
   },
 
   /* Panel derecho */
   rightPanel: {
     flex: 1,
-    position: 'relative',
+    position: "relative",
     backgroundColor: COLORS.rightPanel,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+    justifyContent: "flex-end",
+    overflow: "hidden",
   },
   rightOverlay: Platform.select({
     web: {
       backgroundImage:
-        'linear-gradient(to bottom, rgba(45, 26, 22, 0.12) 0%, rgba(45, 26, 22, 0.84) 100%)',
+        "linear-gradient(to bottom, rgba(45, 26, 22, 0.12) 0%, rgba(45, 26, 22, 0.84) 100%)",
     } as any,
     default: {
-      backgroundColor: 'rgba(45, 26, 22, 0.55)',
+      backgroundColor: "rgba(45, 26, 22, 0.55)",
     },
   }),
   rightContent: {
@@ -484,16 +511,16 @@ const s = StyleSheet.create({
     paddingBottom: 56,
   },
   rightHeading: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: "AtkinsonHyperlegible_700Bold",
     fontSize: 32,
-    color: '#fff',
+    color: "#fff",
     lineHeight: 40,
     marginBottom: 12,
   },
   rightSub: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    fontSize: 15,
-    color: 'rgba(255,255,255,0.72)',
+    fontFamily: "AtkinsonHyperlegible_400Regular",
+    fontSize: 16,
+    color: "rgba(255,255,255,0.72)",
     lineHeight: 22,
   },
 });

@@ -41,7 +41,7 @@ export const base = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     color: COLORS.mutedText,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
 
@@ -82,7 +82,7 @@ export const base = StyleSheet.create({
     letterSpacing: -0.3,
   },
   roomBadge: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 2,
@@ -98,7 +98,7 @@ export const base = StyleSheet.create({
   logoutText: {
     color: COLORS.text,
     fontFamily: "AtkinsonHyperlegible_400Regular",
-    fontSize: 15,
+    fontSize: 16,
   },
 
   // Página
@@ -166,7 +166,7 @@ export const base = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     color: COLORS.danger,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   retryBtn: {
@@ -177,7 +177,7 @@ export const base = StyleSheet.create({
   },
   retryText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   successBanner: {
@@ -194,7 +194,7 @@ export const base = StyleSheet.create({
   successBannerText: {
     flex: 1,
     color: COLORS.success,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
 
@@ -222,11 +222,11 @@ export const base = StyleSheet.create({
     marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     textAlign: "center",
-    lineHeight: 19,
+    lineHeight: 22,
   },
 
   // Tarjetas (mismo estilo que las tarjetas de objeto del huésped)
@@ -283,7 +283,7 @@ export const base = StyleSheet.create({
     gap: 2,
   },
   infoLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     letterSpacing: 0.5,
@@ -299,7 +299,7 @@ export const base = StyleSheet.create({
     color: COLORS.mutedText,
   },
   motivoText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -310,7 +310,7 @@ export const base = StyleSheet.create({
     borderRadius: 6,
   },
   tagText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -414,7 +414,7 @@ export const base = StyleSheet.create({
     borderColor: COLORS.text,
   },
   chipText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -428,7 +428,7 @@ export const base = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: Platform.OS === "web" ? 10 : 8,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     backgroundColor: "#FAFAFA",
@@ -502,7 +502,7 @@ export const base = StyleSheet.create({
     color: COLORS.text,
   },
   modalLocDesc: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
