@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import { AuthProvider } from '../context/AuthContext';
 import { useFonts } from 'expo-font';
 import {
@@ -12,6 +12,37 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 
 SplashScreen.preventAutoHideAsync();
+
+function PageTitleUpdater() {
+  const pathname = usePathname();
+  const segments = useSegments();
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+
+    let title = 'Mémora';
+
+    if (pathname === '/login') {
+      title = 'Iniciar Sesión · Mémora';
+    } else if (pathname === '/admin/login') {
+      title = 'Acceso Administrador · Mémora';
+    } else if (pathname === '/admin') {
+      title = 'Panel Administrador · Mémora';
+    } else if (pathname.startsWith('/admin/habitacion')) {
+      title = 'Revisión de Habitación · Mémora';
+    } else if (pathname === '/user/perfil') {
+      title = 'Mi Perfil · Mémora';
+    } else if (pathname === '/user/guardar-preferencias') {
+      title = 'Guardar Preferencias · Mémora';
+    } else if (pathname === '/user' || pathname === '/') {
+      title = 'Mis Objetos · Mémora';
+    }
+
+    document.title = title;
+  }, [pathname, segments]);
+
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -39,6 +70,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
+      <PageTitleUpdater />
       <Stack
         screenOptions={{
           headerShown: false,

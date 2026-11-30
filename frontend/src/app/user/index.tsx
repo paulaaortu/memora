@@ -933,6 +933,7 @@ export default function UserHomeScreen() {
             : 'Hablar con el asistente para añadir o mover objetos'
         }
         accessibilityHint="Pulsa y di por ejemplo: guarda mis gafas en la mesita"
+        {...({ title: isListening ? 'Detener escucha' : 'Hablar con el asistente IA por voz para gestionar objetos' } as any)}
       >
         {processingAI ? (
           <>
@@ -1003,6 +1004,7 @@ export default function UserHomeScreen() {
                 onPress={() => router.push("/user/perfil")}
                 accessibilityRole="button"
                 accessibilityLabel={`Mi perfil${cuenta.nombre ? ` de ${cuenta.nombre}` : ""}`}
+                {...({ title: 'Ver y editar mi perfil' } as any)}
               >
                 <MaterialIcons
                   name="account-circle"
@@ -1023,6 +1025,7 @@ export default function UserHomeScreen() {
                 onPress={() => router.push("/user/guardar-preferencias")}
                 accessibilityRole="button"
                 accessibilityLabel="Guardar mis preferencias para futuras estancias"
+                {...({ title: 'Guardar mis preferencias creando una cuenta' } as any)}
               >
                 <MaterialIcons
                   name="bookmark-border"
@@ -1041,6 +1044,7 @@ export default function UserHomeScreen() {
               onPress={logout}
               accessibilityRole="button"
               accessibilityLabel="Cerrar sesión"
+              {...({ title: 'Cerrar sesión y salir' } as any)}
             >
               <MaterialIcons
                 name="logout"
@@ -1151,6 +1155,7 @@ export default function UserHomeScreen() {
                   }
                   accessibilityRole="button"
                   accessibilityLabel="Ampliar fotografía de la habitación"
+                  {...({ title: 'Ampliar fotografía de la habitación' } as any)}
                 >
                   <Image
                     source={ROOM_IMAGE}
@@ -1174,6 +1179,7 @@ export default function UserHomeScreen() {
                   }
                   accessibilityRole="button"
                   accessibilityLabel="Ampliar fotografía del baño"
+                  {...({ title: 'Ampliar fotografía del baño' } as any)}
                 >
                   <Image
                     source={BATHROOM_IMAGE}
@@ -1244,6 +1250,7 @@ export default function UserHomeScreen() {
                               accessibilityRole="tab"
                               accessibilityLabel={`Filtrar por ${tab.label}`}
                               accessibilityState={{ selected: active }}
+                              {...({ title: `Mostrar objetos en ${tab.label}` } as any)}
                             >
                               <Text
                                 style={[
@@ -1271,6 +1278,7 @@ export default function UserHomeScreen() {
                             ? 'Detener lectura de objetos'
                             : 'Escuchar resumen de todos tus objetos'
                         }
+                        {...({ title: isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar en voz alta el resumen de tus objetos' } as any)}
                       >
                         <MaterialIcons
                           name={isSpeaking ? 'stop' : 'volume-up'}
@@ -1312,6 +1320,7 @@ export default function UserHomeScreen() {
                         accessibilityState={{
                           disabled: !newObjectName.trim() || addingObject,
                         }}
+                        {...({ title: 'Añadir este objeto a mi lista' } as any)}
                       >
                         {addingObject ? (
                           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1356,6 +1365,7 @@ export default function UserHomeScreen() {
                             }}
                             accessibilityRole="button"
                             accessibilityLabel={`No añadir ${duplicado.nombre}`}
+                            {...({ title: `Cancelar y no añadir ${duplicado.nombre}` } as any)}
                           >
                             <Text style={styles.duplicadoCancelText}>Cancelar</Text>
                           </Pressable>
@@ -1370,6 +1380,7 @@ export default function UserHomeScreen() {
                             disabled={addingObject}
                             accessibilityRole="button"
                             accessibilityLabel={`Añadir como ${duplicado.sugerido}`}
+                            {...({ title: `Añadir objeto como ${duplicado.sugerido}` } as any)}
                           >
                             {addingObject ? (
                               <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1403,6 +1414,7 @@ export default function UserHomeScreen() {
                               style={({ pressed }) => pressed && styles.pressed}
                               accessibilityRole="button"
                               accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos que has quitado`}
+                              {...({ title: `Recuperar ${numOcultos} objetos sugeridos eliminados` } as any)}
                             >
                               <Text style={styles.recuperarLink}>
                                 Recuperar objetos sugeridos ({numOcultos})

@@ -163,6 +163,7 @@ export default function AdminLoginScreen() {
           accessibilityRole="button"
           accessibilityLabel="Iniciar sesión como administrador"
           accessibilityState={{ disabled: submitting }}
+          {...({ title: 'Iniciar sesión como administrador' } as any)}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -187,6 +188,7 @@ export default function AdminLoginScreen() {
           onPress={() => router.replace('/login')}
           accessibilityRole="button"
           accessibilityLabel="Volver al acceso de huéspedes"
+          {...({ title: 'Volver al acceso de huéspedes' } as any)}
         >
           <MaterialIcons
             name="arrow-back"
@@ -267,7 +269,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   linkText: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     fontSize: 15,
     color: COLORS.mutedText,
   },
@@ -312,7 +314,7 @@ const s = StyleSheet.create({
 
   fieldGroup: { marginBottom: 18 },
   label: {
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
+    fontFamily: 'AtkinsonHyperlegible_400Regular',
     fontSize: 15,
     color: COLORS.text,
     marginBottom: 8,

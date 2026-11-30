@@ -88,6 +88,12 @@ export default function LoginScreen() {
     }
   };
 
+  const handleEnterSubmit = () => {
+    if (!submitting) {
+      handleLogin();
+    }
+  };
+
   const form = (
     <ScrollView
       style={s.leftScroll}
@@ -141,6 +147,8 @@ export default function LoginScreen() {
               placeholderTextColor={COLORS.mutedText}
               autoCapitalize="characters"
               autoCorrect={false}
+              returnKeyType="go"
+              onSubmitEditing={handleEnterSubmit}
               accessibilityLabel="Número de reserva"
             />
           </View>
@@ -157,6 +165,8 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             autoCorrect={false}
+            returnKeyType="go"
+            onSubmitEditing={handleEnterSubmit}
             accessibilityLabel="Correo electrónico"
           />
         </View>
@@ -174,7 +184,8 @@ export default function LoginScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="current-password"
-              onSubmitEditing={handleLogin}
+              returnKeyType="go"
+              onSubmitEditing={handleEnterSubmit}
               accessibilityLabel="Contraseña"
             />
           </View>
@@ -188,6 +199,7 @@ export default function LoginScreen() {
           accessibilityRole="button"
           accessibilityLabel={conCuenta ? 'Iniciar sesión' : 'Acceder a mi habitación'}
           accessibilityState={{ disabled: submitting }}
+          {...({ title: conCuenta ? 'Iniciar sesión en tu cuenta' : 'Acceder a tu habitación con tu número de reserva' } as any)}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -214,6 +226,7 @@ export default function LoginScreen() {
             setError('');
           }}
           accessibilityRole="button"
+          {...({ title: conCuenta ? 'Cambiar para entrar con tu código de reserva' : 'Cambiar para iniciar sesión con tu cuenta de correo y contraseña' } as any)}
         >
           <Text style={s.toggleModoText}>
             {conCuenta
@@ -229,6 +242,7 @@ export default function LoginScreen() {
           onPress={() => router.push('/admin/login')}
           accessibilityRole="button"
           accessibilityLabel="Acceso para administradores"
+          {...({ title: 'Ir al panel de acceso para administradores y personal de limpieza' } as any)}
         >
           <Text style={s.linkText}>Acceso para administradores</Text>
           <MaterialIcons

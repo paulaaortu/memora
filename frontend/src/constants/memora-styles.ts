@@ -114,20 +114,20 @@ export const base = StyleSheet.create({
     marginBottom: 12,
   },
   pageTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
-    lineHeight: 32,
+    lineHeight: 34,
     marginBottom: 4,
   },
   pageSubtitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
-    lineHeight: 22,
+    lineHeight: 24,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 19,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     marginBottom: 8,
@@ -269,7 +269,7 @@ export const base = StyleSheet.create({
     gap: 6,
   },
   cardTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -284,17 +284,17 @@ export const base = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     letterSpacing: 0.5,
   },
   infoName: {
-    fontSize: 17,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 18,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   infoDesc: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -334,7 +334,7 @@ export const base = StyleSheet.create({
     backgroundColor: COLORS.dangerSoft,
   },
   estadoBadgeText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -363,7 +363,7 @@ export const base = StyleSheet.create({
   },
   darkBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   accentBtn: {
@@ -377,7 +377,7 @@ export const base = StyleSheet.create({
   },
   accentBtnText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   lightBtn: {
@@ -390,7 +390,7 @@ export const base = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
   },
   lightBtnText: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -460,13 +460,13 @@ export const base = StyleSheet.create({
     marginBottom: 14,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
   modalSubtitle: {
-    fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 16,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 2,
   },
@@ -477,8 +477,8 @@ export const base = StyleSheet.create({
     borderRadius: 8,
   },
   modalCloseText: {
-    fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 16,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   modalLocItem: {
@@ -497,8 +497,8 @@ export const base = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
   },
   modalLocName: {
-    fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 16,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   modalLocDesc: {
@@ -507,12 +507,12 @@ export const base = StyleSheet.create({
     color: COLORS.mutedText,
   },
   selectedCheck: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.accent,
   },
   selectArrow: {
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },

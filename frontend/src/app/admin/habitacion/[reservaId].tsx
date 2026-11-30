@@ -420,6 +420,7 @@ export default function AdminHabitacionDetalleScreen() {
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel="Volver al listado de habitaciones"
+              {...({ title: 'Volver al listado de habitaciones' } as any)}
             >
               <MaterialIcons
               name="arrow-back"
@@ -595,6 +596,7 @@ export default function AdminHabitacionDetalleScreen() {
                           onPress={handleMarkAllEnSitio}
                           accessibilityRole="button"
                           accessibilityLabel="Marcar todos los objetos pendientes como en su sitio"
+                          {...({ title: 'Marcar todos los objetos pendientes como en su sitio' } as any)}
                         >
                           <MaterialIcons name="done-all" size={17} color={COLORS.success} />
                           <Text style={[base.lightBtnText, styles.okBtnText]}>
@@ -757,10 +759,11 @@ export default function AdminHabitacionDetalleScreen() {
                                 accessibilityRole="button"
                                 accessibilityLabel={`${nombre}: está en su sitio`}
                                 accessibilityState={{ disabled: enSitio, selected: enSitio }}
+                                {...({ title: `Confirmar que ${nombre} está en su sitio` } as any)}
                               >
                                 <MaterialIcons name="check" size={17} color={COLORS.success} />
                                 <Text style={[base.lightBtnText, styles.okBtnText]}>
-                                  En su sitio
+                                   En su sitio
                                 </Text>
                               </Pressable>
 
@@ -773,6 +776,7 @@ export default function AdminHabitacionDetalleScreen() {
                                     ? `${nombre}: editar el cambio de sitio`
                                     : `${nombre}: cambiar de sitio e indicar el motivo`
                                 }
+                                {...({ title: fuera ? `Editar ubicación o motivo de ${nombre}` : `Indicar cambio de ubicación de ${nombre}` } as any)}
                               >
                                 <Text style={base.darkBtnText}>
                                   {fuera ? 'Editar cambio' : 'Cambiar de sitio'}
@@ -825,6 +829,7 @@ export default function AdminHabitacionDetalleScreen() {
                   disabled={savingAll}
                   accessibilityRole="button"
                   accessibilityLabel="Descartar los cambios sin guardar"
+                  {...({ title: 'Descartar todos los cambios realizados en esta sesión' } as any)}
                 >
                   <MaterialIcons name="undo" size={17} color={COLORS.text} />
                   <Text style={base.lightBtnText}>Descartar</Text>
@@ -848,6 +853,8 @@ export default function AdminHabitacionDetalleScreen() {
                 accessibilityHint={
                   pendientes > 0 ? `Faltan ${pendientes} objetos por revisar` : undefined
                 }
+                {...({ title: puedeGuardar ? (nuevosAvisos > 0 ? 'Guardar la revisión y notificar al huésped' : 'Guardar la revisión de la habitación') : `Revisa los ${pendientes} objetos restantes para guardar` } as any)}
+              >
               >
                 {savingAll ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
@@ -882,6 +889,7 @@ export default function AdminHabitacionDetalleScreen() {
                   style={({ pressed }) => [base.modalCloseBtn, pressed && base.pressed]}
                   accessibilityRole="button"
                   accessibilityLabel="Cerrar sin cambiar"
+                  {...({ title: 'Cerrar sin guardar cambios' } as any)}
                 >
                   <Text style={base.modalCloseText}>Cerrar</Text>
                 </Pressable>
@@ -1016,6 +1024,7 @@ export default function AdminHabitacionDetalleScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ disabled: motivoVacio }}
                   accessibilityHint={motivoVacio ? 'Indica primero el motivo' : undefined}
+                  {...({ title: motivoVacio ? 'Indica primero el motivo para aceptar' : 'Confirmar nuevo sitio y motivo' } as any)}
                 >
                   <Text style={base.darkBtnText}>Aceptar</Text>
                 </Pressable>
@@ -1038,21 +1047,21 @@ export default function AdminHabitacionDetalleScreen() {
       gap: 8,
   },
       smallMuted: {
-        fontSize: 12,
+        fontSize: 14,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
   },
       sideTitle: {
         flex: 1,
-      fontSize: 16,
+      fontSize: 18,
       fontFamily: 'AtkinsonHyperlegible_700Bold',
       color: COLORS.text,
   },
       sideText: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
-      lineHeight: 20,
+      lineHeight: 23,
   },
       summaryDone: {
         backgroundColor: COLORS.successSoft,
@@ -1077,16 +1086,16 @@ export default function AdminHabitacionDetalleScreen() {
       borderRadius: 10,
       borderWidth: 1,
       borderColor: COLORS.border,
-      padding: 10,
-      gap: 2,
+      padding: 12,
+      gap: 4,
   },
       guestItemName: {
-        fontSize: 15,
-      fontFamily: 'AtkinsonHyperlegible_700Bold',
+        fontSize: 16,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.text,
   },
       guestItemText: {
-        fontSize: 14,
+        fontSize: 15,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.text,
   },
@@ -1097,16 +1106,16 @@ export default function AdminHabitacionDetalleScreen() {
       borderRadius: 6,
   },
       guestTagText: {
-        fontSize: 12,
-      fontFamily: 'AtkinsonHyperlegible_700Bold',
+        fontSize: 13,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.accent,
   },
       saveBar: {
         backgroundColor: COLORS.card,
       borderTopWidth: 1,
       borderTopColor: COLORS.border,
-      paddingHorizontal: 10,
-      paddingVertical: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
   },
       saveBarInner: {
         width: '100%',
@@ -1115,15 +1124,15 @@ export default function AdminHabitacionDetalleScreen() {
       flexDirection: 'row',
       alignItems: 'center',
       flexWrap: 'wrap',
-      gap: 10,
+      gap: 12,
   },
       saveBarTitle: {
-        fontSize: 15,
-      fontFamily: 'AtkinsonHyperlegible_700Bold',
+        fontSize: 17,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.text,
   },
       saveBarHint: {
-        fontSize: 13,
+        fontSize: 14,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.mutedText,
       marginTop: 2,
@@ -1134,15 +1143,15 @@ export default function AdminHabitacionDetalleScreen() {
       gap: 8,
       backgroundColor: COLORS.warningSoft,
       borderRadius: 8,
-      padding: 10,
+      padding: 12,
       marginBottom: 14,
   },
       modalNoticeText: {
         flex: 1,
-      fontSize: 13,
+      fontSize: 15,
       fontFamily: 'AtkinsonHyperlegible_400Regular',
       color: COLORS.warning,
-      lineHeight: 19,
+      lineHeight: 21,
   },
       modalBody: {
         flexShrink: 1,
@@ -1156,7 +1165,7 @@ export default function AdminHabitacionDetalleScreen() {
         maxHeight: 280,
   },
       modalLabel: {
-        fontSize: 14,
+        fontSize: 16,
       fontFamily: 'AtkinsonHyperlegible_700Bold',
       color: COLORS.text,
       marginTop: 12,

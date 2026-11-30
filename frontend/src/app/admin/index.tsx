@@ -182,6 +182,7 @@ export default function AdminDashboardScreen() {
             onPress={handleLogout}
             accessibilityRole="button"
             accessibilityLabel="Cerrar sesión"
+            {...({ title: "Cerrar sesión de administrador" } as any)}
           >
             <MaterialIcons
               name="logout"
@@ -281,6 +282,7 @@ export default function AdminDashboardScreen() {
                         pressed && base.pressed,
                       ]}
                       accessibilityRole="button"
+                      {...({ title: `Entrar a revisar la habitación ${r.habitacionNumero}` } as any)}
                       accessibilityLabel={`Habitación ${r.habitacionNumero}, ${estadoReservaLabel(
                         r.estado,
                       )}. ${r.totalPreferencias} objetos con preferencias.${
@@ -421,7 +423,7 @@ const styles = StyleSheet.create({
   infoMain: {
     flex: 1,
     fontSize: 15,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   guestText: {
