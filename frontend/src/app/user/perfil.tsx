@@ -211,8 +211,7 @@ export default function PerfilScreen() {
             ]}
             onPress={() => router.replace('/user')}
             accessibilityRole="button"
-            accessibilityLabel="Volver a mis objetos"
-            {...({ title: 'Volver a la lista de mis objetos' } as any)}
+            accessibilityLabel={'Volver a la lista de mis objetos'}
           >
             <MaterialIcons
               name="arrow-back"
@@ -276,6 +275,11 @@ export default function PerfilScreen() {
                   cuentaEliminada ? goBack : () => router.replace('/user/guardar-preferencias')
                 }
                 accessibilityRole="button"
+                accessibilityLabel={
+                  cuentaEliminada
+                    ? 'Volver a la lista de mis objetos'
+                    : 'Crear una cuenta para guardar mis preferencias'
+                }
               >
                 <Text style={base.darkBtnText}>
                   {cuentaEliminada ? 'Volver a mis objetos' : 'Guardar mis preferencias'}
@@ -357,7 +361,7 @@ export default function PerfilScreen() {
                         }}
                         disabled={borrando}
                         accessibilityRole="button"
-                        {...({ title: 'Cancelar y mantener mis preferencias' } as any)}
+                        accessibilityLabel={'Cancelar y mantener mis preferencias'}
                       >
                         <Text style={base.lightBtnText}>Cancelar</Text>
                       </Pressable>
@@ -371,7 +375,7 @@ export default function PerfilScreen() {
                         disabled={borrando}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: borrando }}
-                        {...({ title: 'Confirmar el borrado de todas las ubicaciones' } as any)}
+                        accessibilityLabel={'Confirmar el borrado de todas las ubicaciones'}
                       >
                         {borrando ? (
                           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -396,7 +400,7 @@ export default function PerfilScreen() {
                     disabled={lista.length === 0}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: lista.length === 0 }}
-                    {...({ title: lista.length === 0 ? 'No tienes preferencias para borrar' : 'Borrar las ubicaciones de todos los objetos' } as any)}
+                    accessibilityLabel={lista.length === 0 ? 'No tienes preferencias para borrar' : 'Borrar las ubicaciones de todos los objetos'}
                   >
                     <MaterialIcons name="delete-outline" size={18} color={COLORS.text} />
                     <Text style={base.lightBtnText}>Borrar mis preferencias</Text>
@@ -446,7 +450,7 @@ export default function PerfilScreen() {
                         }}
                         disabled={eliminando}
                         accessibilityRole="button"
-                        {...({ title: 'Cancelar y conservar mi cuenta' } as any)}
+                        accessibilityLabel={'Cancelar y conservar mi cuenta'}
                       >
                         <Text style={base.lightBtnText}>Cancelar</Text>
                       </Pressable>
@@ -460,7 +464,7 @@ export default function PerfilScreen() {
                         disabled={eliminando}
                         accessibilityRole="button"
                         accessibilityState={{ disabled: eliminando }}
-                        {...({ title: 'Confirmar la eliminación permanente de mi cuenta' } as any)}
+                        accessibilityLabel={'Confirmar la eliminación permanente de mi cuenta'}
                       >
                         {eliminando ? (
                           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -484,7 +488,7 @@ export default function PerfilScreen() {
                       setPedirPassword(true);
                     }}
                     accessibilityRole="button"
-                    {...({ title: 'Iniciar el proceso para eliminar mi cuenta' } as any)}
+                    accessibilityLabel={'Iniciar el proceso para eliminar mi cuenta'}
                   >
                     <MaterialIcons name="person-remove" size={18} color={COLORS.danger} />
                     <Text style={[base.lightBtnText, { color: COLORS.danger }]}>

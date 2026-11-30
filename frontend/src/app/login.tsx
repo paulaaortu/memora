@@ -123,7 +123,7 @@ export default function LoginScreen() {
         {/* Cabecera */}
         <View style={s.headerArea}>
           <Text style={[s.heading, isDesktop && s.headingDesktop]} accessibilityRole="header">
-            {conCuenta ? 'Inicia sesión\ncon tu cuenta.' : 'Accede a\ntu habitación.'}
+            {conCuenta ? 'Inicia sesión\ncon tu cuenta' : 'Accede a\ntu habitación'}
           </Text>
           <Text style={s.subheading}>
             {conCuenta ? 'Introduce el correo y contraseña de tu cuenta para entrar en tu reserva.' : 'Introduce tu número de reserva y el correo asociado.'}
@@ -197,9 +197,8 @@ export default function LoginScreen() {
           activeOpacity={0.88}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel={conCuenta ? 'Iniciar sesión' : 'Acceder a mi habitación'}
+          accessibilityLabel={conCuenta ? 'Iniciar sesión en tu cuenta' : 'Acceder a tu habitación con tu número de reserva'}
           accessibilityState={{ disabled: submitting }}
-          {...({ title: conCuenta ? 'Iniciar sesión en tu cuenta' : 'Acceder a tu habitación con tu número de reserva' } as any)}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -226,7 +225,11 @@ export default function LoginScreen() {
             setError('');
           }}
           accessibilityRole="button"
-          {...({ title: conCuenta ? 'Cambiar para entrar con tu código de reserva' : 'Cambiar para iniciar sesión con tu cuenta de correo y contraseña' } as any)}
+          accessibilityLabel={
+            conCuenta
+              ? 'Cambiar para entrar con tu código de reserva'
+              : 'Cambiar para iniciar sesión con tu cuenta de correo y contraseña'
+          }
         >
           <Text style={s.toggleModoText}>
             {conCuenta
@@ -241,8 +244,7 @@ export default function LoginScreen() {
           style={s.footerLinkRow}
           onPress={() => router.push('/admin/login')}
           accessibilityRole="button"
-          accessibilityLabel="Acceso para administradores"
-          {...({ title: 'Ir al panel de acceso para administradores y personal de limpieza' } as any)}
+          accessibilityLabel={'Ir al panel de acceso para administradores y personal de limpieza'}
         >
           <Text style={s.linkText}>Acceso para administradores</Text>
           <MaterialIcons

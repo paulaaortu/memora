@@ -927,13 +927,8 @@ export default function UserHomeScreen() {
         disabled={processingAI}
         accessibilityRole="button"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={
-          aiFeedback
-            ? aiFeedback.mensaje
-            : 'Hablar con el asistente para añadir o mover objetos'
-        }
+        accessibilityLabel={isListening ? 'Detener escucha' : 'Hablar con el asistente IA por voz para gestionar objetos'}
         accessibilityHint="Pulsa y di por ejemplo: guarda mis gafas en la mesita"
-        {...({ title: isListening ? 'Detener escucha' : 'Hablar con el asistente IA por voz para gestionar objetos' } as any)}
       >
         {processingAI ? (
           <>
@@ -1003,8 +998,7 @@ export default function UserHomeScreen() {
                 ]}
                 onPress={() => router.push("/user/perfil")}
                 accessibilityRole="button"
-                accessibilityLabel={`Mi perfil${cuenta.nombre ? ` de ${cuenta.nombre}` : ""}`}
-                {...({ title: 'Ver y editar mi perfil' } as any)}
+                accessibilityLabel={'Ver y editar mi perfil'}
               >
                 <MaterialIcons
                   name="account-circle"
@@ -1024,8 +1018,7 @@ export default function UserHomeScreen() {
                 ]}
                 onPress={() => router.push("/user/guardar-preferencias")}
                 accessibilityRole="button"
-                accessibilityLabel="Guardar mis preferencias para futuras estancias"
-                {...({ title: 'Guardar mis preferencias creando una cuenta' } as any)}
+                accessibilityLabel={'Guardar mis preferencias creando una cuenta'}
               >
                 <MaterialIcons
                   name="bookmark-border"
@@ -1043,8 +1036,7 @@ export default function UserHomeScreen() {
               ]}
               onPress={logout}
               accessibilityRole="button"
-              accessibilityLabel="Cerrar sesión"
-              {...({ title: 'Cerrar sesión y salir' } as any)}
+              accessibilityLabel={'Cerrar sesión y salir'}
             >
               <MaterialIcons
                 name="logout"
@@ -1154,8 +1146,7 @@ export default function UserHomeScreen() {
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="Ampliar fotografía de la habitación"
-                  {...({ title: 'Ampliar fotografía de la habitación' } as any)}
+                  accessibilityLabel={'Ampliar fotografía de la habitación'}
                 >
                   <Image
                     source={ROOM_IMAGE}
@@ -1178,8 +1169,7 @@ export default function UserHomeScreen() {
                     setEnlargedImage({ title: "Baño", source: BATHROOM_IMAGE })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="Ampliar fotografía del baño"
-                  {...({ title: 'Ampliar fotografía del baño' } as any)}
+                  accessibilityLabel={'Ampliar fotografía del baño'}
                 >
                   <Image
                     source={BATHROOM_IMAGE}
@@ -1248,9 +1238,8 @@ export default function UserHomeScreen() {
                               ]}
                               onPress={() => setZoneFilter(tab.key)}
                               accessibilityRole="tab"
-                              accessibilityLabel={`Filtrar por ${tab.label}`}
+                              accessibilityLabel={`Mostrar objetos en ${tab.label}`}
                               accessibilityState={{ selected: active }}
-                              {...({ title: `Mostrar objetos en ${tab.label}` } as any)}
                             >
                               <Text
                                 style={[
@@ -1273,12 +1262,7 @@ export default function UserHomeScreen() {
                         ]}
                         onPress={() => speakText(objectsSummaryText)}
                         accessibilityRole="button"
-                        accessibilityLabel={
-                          isSpeaking
-                            ? 'Detener lectura de objetos'
-                            : 'Escuchar resumen de todos tus objetos'
-                        }
-                        {...({ title: isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar en voz alta el resumen de tus objetos' } as any)}
+                        accessibilityLabel={isSpeaking ? 'Detener lectura en voz alta' : 'Escuchar en voz alta el resumen de tus objetos'}
                       >
                         <MaterialIcons
                           name={isSpeaking ? 'stop' : 'volume-up'}
@@ -1316,11 +1300,10 @@ export default function UserHomeScreen() {
                         onPress={handleAddObject}
                         disabled={!newObjectName.trim() || addingObject}
                         accessibilityRole="button"
-                        accessibilityLabel="Añadir objeto personal"
+                        accessibilityLabel={'Añadir este objeto a mi lista'}
                         accessibilityState={{
                           disabled: !newObjectName.trim() || addingObject,
                         }}
-                        {...({ title: 'Añadir este objeto a mi lista' } as any)}
                       >
                         {addingObject ? (
                           <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1364,8 +1347,7 @@ export default function UserHomeScreen() {
                               setNewObjectName("");
                             }}
                             accessibilityRole="button"
-                            accessibilityLabel={`No añadir ${duplicado.nombre}`}
-                            {...({ title: `Cancelar y no añadir ${duplicado.nombre}` } as any)}
+                            accessibilityLabel={`Cancelar y no añadir ${duplicado.nombre}`}
                           >
                             <Text style={styles.duplicadoCancelText}>Cancelar</Text>
                           </Pressable>
@@ -1379,8 +1361,7 @@ export default function UserHomeScreen() {
                             onPress={() => insertarObjeto(duplicado.sugerido)}
                             disabled={addingObject}
                             accessibilityRole="button"
-                            accessibilityLabel={`Añadir como ${duplicado.sugerido}`}
-                            {...({ title: `Añadir objeto como ${duplicado.sugerido}` } as any)}
+                            accessibilityLabel={`Añadir objeto como ${duplicado.sugerido}`}
                           >
                             {addingObject ? (
                               <ActivityIndicator size="small" color="#FFFFFF" />
@@ -1413,8 +1394,7 @@ export default function UserHomeScreen() {
                               onPress={handleRecuperarSugeridos}
                               style={({ pressed }) => pressed && styles.pressed}
                               accessibilityRole="button"
-                              accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos que has quitado`}
-                              {...({ title: `Recuperar ${numOcultos} objetos sugeridos eliminados` } as any)}
+                              accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos eliminados`}
                             >
                               <Text style={styles.recuperarLink}>
                                 Recuperar objetos sugeridos ({numOcultos})
@@ -1582,9 +1562,8 @@ export default function UserHomeScreen() {
                                   onPress={() => handleOpenPicker(obj)}
                                   disabled={isSaving}
                                   accessibilityRole="button"
-                                  accessibilityLabel={`${assignedLoc ? "Cambiar" : "Elegir"} ubicación para ${obj.nombre}`}
+                                  accessibilityLabel={`${assignedLoc ? "Cambiar la" : "Elegir una"} ubicación en la habitación para ${obj.nombre}`}
                                   accessibilityState={{ disabled: isSaving }}
-                                  {...({ title: `${assignedLoc ? "Cambiar la" : "Elegir una"} ubicación en la habitación para ${obj.nombre}` } as any)}
                                 >
                                   {isSaving ? (
                                     <ActivityIndicator
@@ -1610,9 +1589,8 @@ export default function UserHomeScreen() {
                                     onPress={() => handleClearPreference(obj)}
                                     disabled={isSaving}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`Quitar la ubicación de ${obj.nombre}`}
+                                    accessibilityLabel={`Quitar la ubicación asignada a ${obj.nombre}`}
                                     accessibilityState={{ disabled: isSaving }}
-                                    {...({ title: `Quitar la ubicación asignada a ${obj.nombre}` } as any)}
                                   >
                                     <MaterialIcons
                                       name="location-off"
@@ -1639,7 +1617,6 @@ export default function UserHomeScreen() {
                                   accessibilityRole="button"
                                   accessibilityLabel={`Eliminar ${obj.nombre} de mi lista`}
                                   accessibilityState={{ disabled: isSaving }}
-                                  {...({ title: `Eliminar ${obj.nombre} de mi lista` } as any)}
                                 >
                                   <MaterialIcons
                                     name="delete-outline"
@@ -1686,8 +1663,7 @@ export default function UserHomeScreen() {
                   pressed && styles.pressed,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar selector de localización"
-                {...({ title: 'Cerrar selector de localización' } as any)}
+                accessibilityLabel={'Cerrar selector de localización'}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1712,9 +1688,8 @@ export default function UserHomeScreen() {
                     ]}
                     onPress={() => setPickerZone(tab.key)}
                     accessibilityRole="tab"
-                    accessibilityLabel={`Filtrar por ${tab.label}`}
+                    accessibilityLabel={`Filtrar zonas por ${tab.label}`}
                     accessibilityState={{ selected: active }}
-                    {...({ title: `Filtrar zonas por ${tab.label}` } as any)}
                   >
                     <Text
                       style={[
@@ -1754,7 +1729,6 @@ export default function UserHomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? "Baño" : "Habitación"}${isSelected ? ", seleccionada actualmente" : ""}`}
                       accessibilityState={{ selected: isSelected }}
-                      {...({ title: `Asignar ubicación: ${loc.nombre} (${isBath ? "Baño" : "Habitación"})` } as any)}
                     >
                       <View style={{ flex: 1 }}>
                         <View style={styles.modalLocTop}>
@@ -1812,8 +1786,7 @@ export default function UserHomeScreen() {
                   pressed && styles.pressed,
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar imagen ampliada"
-                {...({ title: 'Cerrar vista ampliada de la imagen' } as any)}
+                accessibilityLabel={'Cerrar vista ampliada de la imagen'}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1918,7 +1891,8 @@ export default function UserHomeScreen() {
               <Pressable
                 onPress={() => setVoiceFallbackModal(false)}
                 style={styles.modalCloseBtn}
-                {...({ title: 'Cerrar asistente IA' } as any)}
+                accessibilityRole="button"
+                accessibilityLabel={'Cerrar asistente IA'}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1941,7 +1915,8 @@ export default function UserHomeScreen() {
                 processVoiceCommand(manualCommand);
                 setManualCommand('');
               }}
-              {...({ title: 'Enviar instrucción escrita al asistente IA' } as any)}
+              accessibilityRole="button"
+              accessibilityLabel={'Enviar instrucción escrita al asistente IA'}
             >
               <Text style={styles.chooseLocationBtnText}>Enviar al asistente</Text>
             </Pressable>

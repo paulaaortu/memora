@@ -181,8 +181,7 @@ export default function AdminDashboardScreen() {
             ]}
             onPress={handleLogout}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
-            {...({ title: "Cerrar sesión de administrador" } as any)}
+            accessibilityLabel={"Cerrar sesión de administrador"}
           >
             <MaterialIcons
               name="logout"
@@ -282,7 +281,6 @@ export default function AdminDashboardScreen() {
                         pressed && base.pressed,
                       ]}
                       accessibilityRole="button"
-                      {...({ title: `Entrar a revisar la habitación ${r.habitacionNumero}` } as any)}
                       accessibilityLabel={`Habitación ${r.habitacionNumero}, ${estadoReservaLabel(
                         r.estado,
                       )}. ${r.totalPreferencias} objetos con preferencias.${

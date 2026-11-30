@@ -419,8 +419,7 @@ export default function AdminHabitacionDetalleScreen() {
             ]}
               onPress={goBack}
               accessibilityRole="button"
-              accessibilityLabel="Volver al listado de habitaciones"
-              {...({ title: 'Volver al listado de habitaciones' } as any)}
+              accessibilityLabel={'Volver al listado de habitaciones'}
             >
               <MaterialIcons
               name="arrow-back"
@@ -595,8 +594,7 @@ export default function AdminHabitacionDetalleScreen() {
                           ]}
                           onPress={handleMarkAllEnSitio}
                           accessibilityRole="button"
-                          accessibilityLabel="Marcar todos los objetos pendientes como en su sitio"
-                          {...({ title: 'Marcar todos los objetos pendientes como en su sitio' } as any)}
+                          accessibilityLabel={'Marcar todos los objetos pendientes como en su sitio'}
                         >
                           <MaterialIcons name="done-all" size={17} color={COLORS.success} />
                           <Text style={[base.lightBtnText, styles.okBtnText]}>
@@ -757,9 +755,8 @@ export default function AdminHabitacionDetalleScreen() {
                                 onPress={() => handleMarkEnSitio(p)}
                                 disabled={enSitio}
                                 accessibilityRole="button"
-                                accessibilityLabel={`${nombre}: está en su sitio`}
+                                accessibilityLabel={`Confirmar que ${nombre} está en su sitio`}
                                 accessibilityState={{ disabled: enSitio, selected: enSitio }}
-                                {...({ title: `Confirmar que ${nombre} está en su sitio` } as any)}
                               >
                                 <MaterialIcons name="check" size={17} color={COLORS.success} />
                                 <Text style={[base.lightBtnText, styles.okBtnText]}>
@@ -771,12 +768,7 @@ export default function AdminHabitacionDetalleScreen() {
                                 style={({ pressed }) => [base.darkBtn, pressed && base.pressed]}
                                 onPress={() => openMoveModal(p)}
                                 accessibilityRole="button"
-                                accessibilityLabel={
-                                  fuera
-                                    ? `${nombre}: editar el cambio de sitio`
-                                    : `${nombre}: cambiar de sitio e indicar el motivo`
-                                }
-                                {...({ title: fuera ? `Editar ubicación o motivo de ${nombre}` : `Indicar cambio de ubicación de ${nombre}` } as any)}
+                                accessibilityLabel={fuera ? `Editar ubicación o motivo de ${nombre}` : `Indicar cambio de ubicación de ${nombre}`}
                               >
                                 <Text style={base.darkBtnText}>
                                   {fuera ? 'Editar cambio' : 'Cambiar de sitio'}
@@ -828,8 +820,7 @@ export default function AdminHabitacionDetalleScreen() {
                   onPress={handleDescartar}
                   disabled={savingAll}
                   accessibilityRole="button"
-                  accessibilityLabel="Descartar los cambios sin guardar"
-                  {...({ title: 'Descartar todos los cambios realizados en esta sesión' } as any)}
+                  accessibilityLabel={'Descartar todos los cambios realizados en esta sesión'}
                 >
                   <MaterialIcons name="undo" size={17} color={COLORS.text} />
                   <Text style={base.lightBtnText}>Descartar</Text>
@@ -847,14 +838,10 @@ export default function AdminHabitacionDetalleScreen() {
                 disabled={!puedeGuardar}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !puedeGuardar }}
-                accessibilityLabel={
-                  nuevosAvisos > 0 ? 'Guardar revisión y avisar al huésped' : 'Guardar revisión'
-                }
+                accessibilityLabel={puedeGuardar ? (nuevosAvisos > 0 ? 'Guardar la revisión y notificar al huésped' : 'Guardar la revisión de la habitación') : `Revisa los ${pendientes} objetos restantes para guardar`}
                 accessibilityHint={
                   pendientes > 0 ? `Faltan ${pendientes} objetos por revisar` : undefined
                 }
-                {...({ title: puedeGuardar ? (nuevosAvisos > 0 ? 'Guardar la revisión y notificar al huésped' : 'Guardar la revisión de la habitación') : `Revisa los ${pendientes} objetos restantes para guardar` } as any)}
-              >
               >
                 {savingAll ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
@@ -888,8 +875,7 @@ export default function AdminHabitacionDetalleScreen() {
                   onPress={closeMoveModal}
                   style={({ pressed }) => [base.modalCloseBtn, pressed && base.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel="Cerrar sin cambiar"
-                  {...({ title: 'Cerrar sin guardar cambios' } as any)}
+                  accessibilityLabel={'Cerrar sin guardar cambios'}
                 >
                   <Text style={base.modalCloseText}>Cerrar</Text>
                 </Pressable>
@@ -1024,7 +1010,11 @@ export default function AdminHabitacionDetalleScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ disabled: motivoVacio }}
                   accessibilityHint={motivoVacio ? 'Indica primero el motivo' : undefined}
-                  {...({ title: motivoVacio ? 'Indica primero el motivo para aceptar' : 'Confirmar nuevo sitio y motivo' } as any)}
+                  accessibilityLabel={
+                    motivoVacio
+                      ? 'Indica primero el motivo para aceptar'
+                      : 'Confirmar nuevo sitio y motivo'
+                  }
                 >
                   <Text style={base.darkBtnText}>Aceptar</Text>
                 </Pressable>

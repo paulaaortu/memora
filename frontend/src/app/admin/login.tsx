@@ -111,7 +111,7 @@ export default function AdminLoginScreen() {
         {/* Cabecera */}
         <View style={s.headerArea}>
           <Text style={[s.heading, isDesktop && s.headingDesktop]} accessibilityRole="header">
-            {'Acceso\nadministrador.'}
+            {'Acceso\nadministrador'}
           </Text>
           <Text style={s.subheading}>
             Inicia sesión con tu correo y contraseña de administrador.
@@ -161,9 +161,8 @@ export default function AdminLoginScreen() {
           activeOpacity={0.88}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel="Iniciar sesión como administrador"
+          accessibilityLabel={'Iniciar sesión como administrador'}
           accessibilityState={{ disabled: submitting }}
-          {...({ title: 'Iniciar sesión como administrador' } as any)}
         >
           {submitting ? (
             <ActivityIndicator color="#fff" size="small" />
@@ -187,8 +186,7 @@ export default function AdminLoginScreen() {
           style={s.footerLinkRow}
           onPress={() => router.replace('/login')}
           accessibilityRole="button"
-          accessibilityLabel="Volver al acceso de huéspedes"
-          {...({ title: 'Volver al acceso de huéspedes' } as any)}
+          accessibilityLabel={'Volver al acceso de huéspedes'}
         >
           <MaterialIcons
             name="arrow-back"
@@ -213,11 +211,11 @@ export default function AdminLoginScreen() {
       <View style={s.rightPanel}>
         <ExpoImage
           source={ROOM_IMAGE}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           contentFit="cover"
           accessible={false}
         />
-        <View style={[StyleSheet.absoluteFillObject, s.rightOverlay]} />
+        <View style={[StyleSheet.absoluteFill, s.rightOverlay]} />
         <View style={s.rightContent}>
           <Text style={s.rightHeading}>{'Gestión de\nhabitaciones y reservas.'}</Text>
           <Text style={s.rightSub}>
@@ -269,7 +267,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   linkText: {
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
+    fontFamily: 'AtkinsonHyperlegible_700Bold',
     fontSize: 15,
     color: COLORS.mutedText,
   },
