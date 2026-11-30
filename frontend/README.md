@@ -15,6 +15,8 @@ La aplicación incorpora un asistente de IA por voz que permite interactuar sin 
 - **Accesibilidad**: uso de iconos en lugar de flechas textuales, foco en el botón de asistente, tamaños de fuente mínimos de 15 px.
 
 ## Requisitos y configuración
+- Puedes acceder a memora directamente en su url: https://memora-frontend-chi.vercel.app/ o descargar el proyecto
+
 ### Prerrequisitos
 - Node.js (>= 18) y npm o pnpm.
 - Expo CLI (`npm i -g expo-cli`).
