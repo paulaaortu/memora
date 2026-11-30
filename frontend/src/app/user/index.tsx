@@ -183,6 +183,15 @@ export default function UserHomeScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!aiFeedback || isListening || processingAI) return;
+    const timer = setTimeout(() => {
+      setAiFeedback(null);
+      setVoiceTranscript(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [aiFeedback, isListening, processingAI]);
+
   const speakText = useCallback(
     (text: string) => {
       if (isSpeaking) {
@@ -904,6 +913,59 @@ export default function UserHomeScreen() {
 
   return (
     <View style={styles.root}>
+      {/* Botón flotante de Asistente IA por Voz (primero en el orden de tabulación) */}
+      <Pressable
+        style={({ pressed }) => [
+          styles.fabMic,
+          isListening && styles.fabMicListening,
+          !isListening && !processingAI && aiFeedback?.tipo === 'ok' && styles.voiceBannerOk,
+          !isListening && !processingAI && aiFeedback?.tipo === 'error' && styles.voiceBannerError,
+          !isListening && !processingAI && aiFeedback?.tipo === 'info' && styles.fabMicInfo,
+          pressed && styles.pressed,
+        ]}
+        onPress={handleStartListening}
+        disabled={processingAI}
+        accessibilityRole="button"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={
+          aiFeedback
+            ? aiFeedback.mensaje
+            : 'Hablar con el asistente para añadir o mover objetos'
+        }
+        accessibilityHint="Pulsa y di por ejemplo: guarda mis gafas en la mesita"
+      >
+        {processingAI ? (
+          <>
+            <ActivityIndicator size="small" color="#FFFFFF" />
+            <Text style={styles.fabMicText}>Procesando con IA...</Text>
+          </>
+        ) : aiFeedback && !isListening ? (
+          <>
+            <MaterialIcons
+              name={
+                aiFeedback.tipo === 'ok'
+                  ? 'check-circle'
+                  : aiFeedback.tipo === 'error'
+                    ? 'error-outline'
+                    : 'smart-toy'
+              }
+              size={22}
+              color="#FFFFFF"
+            />
+            <Text style={styles.fabMicText} numberOfLines={3}>
+              {aiFeedback.mensaje}
+            </Text>
+          </>
+        ) : (
+          <>
+            <MaterialIcons name={isListening ? 'graphic-eq' : 'mic'} size={24} color="#FFFFFF" />
+            <Text style={styles.fabMicText}>
+              {isListening ? 'Escuchando...' : 'Asistente IA'}
+            </Text>
+          </>
+        )}
+      </Pressable>
+
       {/* Barra superior */}
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
@@ -980,6 +1042,13 @@ export default function UserHomeScreen() {
               accessibilityRole="button"
               accessibilityLabel="Cerrar sesión"
             >
+              <MaterialIcons
+                name="logout"
+                size={20}
+                color={COLORS.text}
+                accessible={false}
+                importantForAccessibility="no"
+              />
               <Text style={styles.logoutText}>Cerrar sesión</Text>
             </Pressable>
           </View>
@@ -1685,7 +1754,16 @@ export default function UserHomeScreen() {
                       {isSelected ? (
                         <Text style={styles.selectedCheck}>Actual</Text>
                       ) : (
-                        <Text style={styles.selectArrow}>Elegir →</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Text style={styles.selectArrow}>Elegir</Text>
+                          <MaterialIcons
+                            name="arrow-forward"
+                            size={16}
+                            color={COLORS.text}
+                            accessible={false}
+                            importantForAccessibility="no"
+                          />
+                        </View>
                       )}
                     </Pressable>
                   );
@@ -1805,91 +1883,7 @@ export default function UserHomeScreen() {
             </Pressable>
           </View>
         </View>
-      ) : /* Resultado de la petición al asistente: confirma si se ha guardado o no */
-        aiFeedback && !isListening && !processingAI ? (
-          <View
-            style={[
-              styles.voiceBanner,
-              aiFeedback.tipo === 'ok' && styles.voiceBannerOk,
-              aiFeedback.tipo === 'error' && styles.voiceBannerError,
-            ]}
-            accessibilityLiveRegion="polite"
-          >
-            <MaterialIcons
-              name={
-                aiFeedback.tipo === 'ok'
-                  ? 'check-circle'
-                  : aiFeedback.tipo === 'error'
-                    ? 'error-outline'
-                    : 'smart-toy'
-              }
-              size={22}
-              color="#FFFFFF"
-            />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.voiceBannerText}>{aiFeedback.mensaje}</Text>
-              {voiceTranscript ? (
-                <Text style={styles.voiceBannerHeard} numberOfLines={2}>
-                  Has dicho: «{voiceTranscript}»
-                </Text>
-              ) : null}
-            </View>
-            <Pressable
-              onPress={() => {
-                setAiFeedback(null);
-                setVoiceTranscript(null);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar el mensaje del asistente"
-              hitSlop={8}
-            >
-              <MaterialIcons name="close" size={20} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        ) : (isListening || processingAI || voiceTranscript) && (
-          <View style={styles.voiceBanner} accessibilityLiveRegion="polite">
-            <MaterialIcons
-              name={isListening ? 'mic' : 'smart-toy'}
-              size={20}
-              color="#FFFFFF"
-            />
-            <Text style={styles.voiceBannerText} numberOfLines={2}>
-              {processingAI
-                ? 'Procesando con IA...'
-                : voiceTranscript || 'Escuchando...'}
-            </Text>
-            {!isListening && !processingAI && (
-              <Pressable onPress={() => setVoiceTranscript(null)}>
-                <MaterialIcons name="close" size={18} color="#FFFFFF" />
-              </Pressable>
-            )}
-          </View>
-        )}
-
-      {/* Botón flotante de Asistente IA por Voz */}
-      <Pressable
-        style={({ pressed }) => [
-          styles.fabMic,
-          isListening && styles.fabMicListening,
-          pressed && styles.pressed,
-        ]}
-        onPress={handleStartListening}
-        disabled={processingAI}
-        accessibilityRole="button"
-        accessibilityLabel="Hablar con el asistente para añadir o mover objetos"
-        accessibilityHint="Pulsa y di por ejemplo: guarda mis gafas en la mesita"
-      >
-        {processingAI ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
-        ) : (
-          <>
-            <MaterialIcons name={isListening ? 'graphic-eq' : 'mic'} size={26} color="#FFFFFF" />
-            <Text style={styles.fabMicText}>
-              {isListening ? 'Escuchando...' : 'Asistente IA'}
-            </Text>
-          </>
-        )}
-      </Pressable>
+      ) : null}
 
       {/* Modal de respaldo por si el navegador bloquea el micrófono o se prefiere escribir */}
       <Modal
@@ -1955,7 +1949,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     color: COLORS.mutedText,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   topBar: {
@@ -1991,12 +1985,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   roomBadge: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 2,
   },
   logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -2004,10 +2001,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 6,
   },
+  logoutBtnDanger: {
+    backgroundColor: COLORS.dangerSoft,
+    borderColor: "#F5C2C2",
+  },
   logoutText: {
     color: COLORS.text,
     fontFamily: "AtkinsonHyperlegible_400Regular",
-    fontSize: 13,
+    fontSize: 15,
+  },
+  logoutTextDanger: {
+    color: COLORS.danger,
   },
   scrollContent: {
     paddingHorizontal: 56,
@@ -2049,7 +2053,7 @@ const styles = StyleSheet.create({
   errorBannerText: {
     flex: 1,
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   retryBtn: {
@@ -2060,7 +2064,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   sectionTitle: {
@@ -2090,7 +2094,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
   },
   speakBtnText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.accent,
   },
@@ -2130,7 +2134,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   spatialBodyText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.text,
     lineHeight: 21,
@@ -2192,12 +2196,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   photoPillText: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   photoHint: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2233,7 +2237,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.text,
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2276,7 +2280,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     backgroundColor: COLORS.card,
@@ -2294,7 +2298,7 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
   },
   emptyCard: {
@@ -2312,7 +2316,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     textAlign: "center",
@@ -2362,8 +2366,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardDivider: {
-    height: 1,
-    backgroundColor: COLORS.lightGray,
+    height: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.lightGray,
   },
   locationRow: {
     flexDirection: "row",
@@ -2375,7 +2380,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   assignedLabel: {
-    fontSize: 11,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2402,7 +2407,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.dangerSoft,
   },
   estadoBadgeText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2419,8 +2424,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   unassignedBadgeText: {
-    fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.warning,
   },
   locationBox: {
@@ -2447,7 +2452,7 @@ const styles = StyleSheet.create({
     color: COLORS.mutedText,
   },
   motivoText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2462,15 +2467,15 @@ const styles = StyleSheet.create({
     minHeight: 36,
     backgroundColor: COLORS.text,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 4,
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   chooseLocationBtnText: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontFamily: "AtkinsonHyperlegible_700Bold",
+    fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   duplicadoBox: {
     backgroundColor: COLORS.warningSoft,
@@ -2493,7 +2498,7 @@ const styles = StyleSheet.create({
     color: COLORS.warning,
   },
   duplicadoText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     lineHeight: 19,
@@ -2520,7 +2525,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   duplicadoCancelText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2528,7 +2533,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.text,
   },
   duplicadoAddText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: "#FFFFFF",
     textAlign: "center",
@@ -2540,7 +2545,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   sugeridoTagText: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
@@ -2554,13 +2559,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sugeridosInfoText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     lineHeight: 19,
   },
   recuperarLink: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
     textDecorationLine: "underline",
@@ -2579,7 +2584,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconActionText: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.text,
   },
@@ -2616,7 +2621,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E3F2FD",
   },
   zoneTagText: {
-    fontSize: 11,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
   },
   zoneTagTextRoom: {
@@ -2626,13 +2631,13 @@ const styles = StyleSheet.create({
     color: "#1565C0",
   },
   locType: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginBottom: 4,
   },
   locDesc: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
     marginBottom: 8,
@@ -2650,12 +2655,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   placedChipText: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
   locEmpty: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     marginTop: 4,
@@ -2690,7 +2695,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   modalSubtitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_700Bold",
     color: COLORS.mutedText,
     marginTop: 2,
@@ -2702,7 +2707,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   modalCloseText: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2743,22 +2748,22 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   modalLocZone: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   modalLocDesc: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
   selectedCheck: {
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.accent,
   },
   selectArrow: {
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.text,
   },
@@ -2794,6 +2799,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 24,
     bottom: 24,
+    zIndex: 20,
+    maxWidth: 420,
     backgroundColor: COLORS.accent,
     flexDirection: 'row',
     alignItems: 'center',
@@ -2810,7 +2817,11 @@ const styles = StyleSheet.create({
   fabMicListening: {
     backgroundColor: COLORS.danger,
   },
+  fabMicInfo: {
+    backgroundColor: COLORS.text,
+  },
   fabMicText: {
+    flexShrink: 1,
     color: '#FFFFFF',
     fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
@@ -2834,7 +2845,7 @@ const styles = StyleSheet.create({
   voiceBannerHeard: {
     color: '#FFFFFF',
     opacity: 0.85,
-    fontSize: 12,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
   voiceBanner: {
@@ -2860,7 +2871,7 @@ const styles = StyleSheet.create({
   voiceBannerText: {
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
   },
 });

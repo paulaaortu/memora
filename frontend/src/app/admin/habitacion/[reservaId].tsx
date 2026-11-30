@@ -13,11 +13,14 @@ import {
   View,
 } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../../../services/supabase';
 import { useAdminSession } from '../../../hooks/use-admin-session';
 import { useResponsive } from '../../../hooks/use-responsive';
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../../constants/memora-styles';
+
+const LOGO_IMAGE = require('../../../../assets/images/logo.svg');
 
 type Rel<T> = T | T[] | null;
 const one = <T,>(rel: Rel<T>): T | null => (Array.isArray(rel) ? rel[0] ?? null : rel);
@@ -310,8 +313,7 @@ export default function AdminHabitacionDetalleScreen() {
       const partes = ['Revisión guardada.'];
       if (nuevosAvisos > 0) {
         partes.push(
-          `Se ha avisado al huésped de ${nuevosAvisos} ${
-            nuevosAvisos === 1 ? 'objeto que no está' : 'objetos que no están'
+          `Se ha avisado al huésped de ${nuevosAvisos} ${nuevosAvisos === 1 ? 'objeto que no está' : 'objetos que no están'
           } en su sitio.`
         );
       } else if (avisados === 0) {
@@ -319,8 +321,7 @@ export default function AdminHabitacionDetalleScreen() {
       }
       if (confirmados > 0) {
         partes.push(
-          `${confirmados} ${
-            confirmados === 1 ? 'aviso del huésped marcado' : 'avisos del huésped marcados'
+          `${confirmados} ${confirmados === 1 ? 'aviso del huésped marcado' : 'avisos del huésped marcados'
           } como visto${confirmados === 1 ? '' : 's'}.`
         );
       }
@@ -393,750 +394,777 @@ export default function AdminHabitacionDetalleScreen() {
       {/* Barra superior */}
       <View style={base.topBar}>
         <View style={base.topBarInner}>
-          <View>
-            <Text style={base.brand}>MEMORA</Text>
-            <Text style={base.roomBadge}>
-              {reserva
-                ? `Habitación ${habitacion?.numero ?? '---'} · Reserva ${reserva.numero}`
-                : 'Panel de Administración · Limpieza'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ExpoImage
+                source={LOGO_IMAGE}
+                style={{ width: 40, height: 40 }}
+                contentFit="contain"
+                accessible={false}
+              />
+              <View>
+                <Text style={base.brand}>MEMORA</Text>
+                <Text style={base.roomBadge}>
+                  {reserva
+                    ? `Habitación ${habitacion?.numero ?? '---'} · Reserva ${reserva.numero}`
+                    : 'Panel de Administración · Limpieza'}
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [
+              base.logoutBtn,
+              { flexDirection: 'row', alignItems: 'center', gap: 6 },
+              pressed && base.pressed,
+            ]}
+              onPress={goBack}
+              accessibilityRole="button"
+              accessibilityLabel="Volver al listado de habitaciones"
+            >
+              <MaterialIcons
+              name="arrow-back"
+              size={18}
+              color={COLORS.text}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+            <Text style={base.logoutText}>Habitaciones</Text>
+            </Pressable>
           </View>
-
-          <Pressable
-            style={({ pressed }) => [base.logoutBtn, pressed && base.pressed]}
-            onPress={goBack}
-            accessibilityRole="button"
-            accessibilityLabel="Volver al listado de habitaciones"
-          >
-            <Text style={base.logoutText}>← Habitaciones</Text>
-          </Pressable>
         </View>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={base.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              fetchData();
-            }}
-            tintColor={COLORS.accent}
-          />
-        }
-      >
-        <View style={base.pageContainer}>
-          {errorMsg ? (
-            <View
-              style={base.errorBanner}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-            >
-              <Text style={base.errorBannerText}>{errorMsg}</Text>
-              <Pressable
-                onPress={fetchData}
-                style={({ pressed }) => [base.retryBtn, pressed && base.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel="Reintentar carga de datos"
+        <ScrollView
+          contentContainerStyle={base.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                fetchData();
+              }}
+              tintColor={COLORS.accent}
+            />
+          }
+        >
+          <View style={base.pageContainer}>
+            {errorMsg ? (
+              <View
+                style={base.errorBanner}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
               >
-                <Text style={base.retryText}>Reintentar</Text>
-              </Pressable>
-            </View>
-          ) : null}
+                <Text style={base.errorBannerText}>{errorMsg}</Text>
+                <Pressable
+                  onPress={fetchData}
+                  style={({ pressed }) => [base.retryBtn, pressed && base.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reintentar carga de datos"
+                >
+                  <Text style={base.retryText}>Reintentar</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
-          {successMsg ? (
-            <View
-              style={base.successBanner}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-            >
-              <MaterialIcons name="check-circle" size={20} color={COLORS.success} />
-              <Text style={base.successBannerText}>{successMsg}</Text>
-            </View>
-          ) : null}
+            {successMsg ? (
+              <View
+                style={base.successBanner}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+              >
+                <MaterialIcons name="check-circle" size={20} color={COLORS.success} />
+                <Text style={base.successBannerText}>{successMsg}</Text>
+              </View>
+            ) : null}
 
-          {loading ? (
-            <View style={base.loadingCard}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
-              <Text style={base.loadingText}>Cargando preferencias...</Text>
-            </View>
-          ) : (
-            <View style={[base.desktopLayout, isWide && base.desktopLayoutWide]}>
-              {/* Columna lateral: avisos, resumen y distribución (derecha en portátil) */}
-              <View style={isWide ? base.desktopRightCol : undefined}>
-                {/* Avisos del huésped */}
-                {avisosHuesped.length > 0 ? (
-                  <View
-                    style={[base.card, styles.guestCard]}
-                    accessibilityRole="alert"
-                    accessibilityLiveRegion="polite"
-                  >
-                    <View style={base.infoRow}>
-                      <MaterialIcons name="campaign" size={20} color={COLORS.accent} />
-                      <Text style={styles.sideTitle} accessibilityRole="header">
-                        {avisosHuesped.length === 1
-                          ? 'El huésped ha avisado de 1 cambio'
-                          : `El huésped ha avisado de ${avisosHuesped.length} cambios`}
+            {loading ? (
+              <View style={base.loadingCard}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={base.loadingText}>Cargando preferencias...</Text>
+              </View>
+            ) : (
+              <View style={[base.desktopLayout, isWide && base.desktopLayoutWide]}>
+                {/* Columna lateral: avisos, resumen y distribución (derecha en portátil) */}
+                <View style={isWide ? base.desktopRightCol : undefined}>
+                  {/* Avisos del huésped */}
+                  {avisosHuesped.length > 0 ? (
+                    <View
+                      style={[base.card, styles.guestCard]}
+                      accessibilityRole="alert"
+                      accessibilityLiveRegion="polite"
+                    >
+                      <View style={base.infoRow}>
+                        <MaterialIcons name="campaign" size={20} color={COLORS.accent} />
+                        <Text style={styles.sideTitle} accessibilityRole="header">
+                          {avisosHuesped.length === 1
+                            ? 'El huésped ha avisado de 1 cambio'
+                            : `El huésped ha avisado de ${avisosHuesped.length} cambios`}
+                        </Text>
+                      </View>
+                      <Text style={styles.sideText}>
+                        Tenlo en cuenta al revisar. Se marcarán como vistos al guardar la revisión.
                       </Text>
+                      {avisosHuesped.map((p) => {
+                        const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
+                        const sitio = locMap.get(p.localizacion_id)?.nombre ?? 'sin indicar';
+                        const actual = p.localizacion_actual_id
+                          ? locMap.get(p.localizacion_actual_id)?.nombre
+                          : undefined;
+                        const texto =
+                          p.estado === 'fuera_de_sitio'
+                            ? `Lo ha movido ${actual ? `a ${actual}` : 'fuera de la habitación'}`
+                            : `Su sitio ahora es: ${sitio}`;
+                        return (
+                          <View
+                            key={p.id}
+                            style={styles.guestItem}
+                            accessible
+                            accessibilityLabel={`${nombre}. ${texto}.${p.motivo ? ` Motivo: ${p.motivo}.` : ''
+                              }`}
+                          >
+                            <Text style={styles.guestItemName}>{nombre}</Text>
+                            <Text style={styles.guestItemText}>{texto}</Text>
+                            {p.motivo ? (
+                              <Text style={base.motivoText}>Motivo: {p.motivo}</Text>
+                            ) : null}
+                            <Text style={styles.smallMuted}>{formatRevision(p.actualizado_en)}</Text>
+                          </View>
+                        );
+                      })}
                     </View>
-                    <Text style={styles.sideText}>
-                      Tenlo en cuenta al revisar. Se marcarán como vistos al guardar la revisión.
-                    </Text>
-                    {avisosHuesped.map((p) => {
-                      const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
-                      const sitio = locMap.get(p.localizacion_id)?.nombre ?? 'sin indicar';
-                      const actual = p.localizacion_actual_id
-                        ? locMap.get(p.localizacion_actual_id)?.nombre
-                        : undefined;
-                      const texto =
-                        p.estado === 'fuera_de_sitio'
-                          ? `Lo ha movido ${actual ? `a ${actual}` : 'fuera de la habitación'}`
-                          : `Su sitio ahora es: ${sitio}`;
-                      return (
-                        <View
-                          key={p.id}
-                          style={styles.guestItem}
-                          accessible
-                          accessibilityLabel={`${nombre}. ${texto}.${
-                            p.motivo ? ` Motivo: ${p.motivo}.` : ''
-                          }`}
-                        >
-                          <Text style={styles.guestItemName}>{nombre}</Text>
-                          <Text style={styles.guestItemText}>{texto}</Text>
-                          {p.motivo ? (
-                            <Text style={base.motivoText}>Motivo: {p.motivo}</Text>
-                          ) : null}
-                          <Text style={styles.smallMuted}>{formatRevision(p.actualizado_en)}</Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                ) : null}
+                  ) : null}
 
-                {/* Resumen de verificación */}
-                {preferencias.length > 0 ? (
-                  <View
-                    style={[
-                      base.card,
-                      pendientes === 0 &&
+                  {/* Resumen de verificación */}
+                  {preferencias.length > 0 ? (
+                    <View
+                      style={[
+                        base.card,
+                        pendientes === 0 &&
                         cambios.length === 0 &&
                         (avisados === 0 ? styles.summaryDone : styles.summaryNotified),
-                    ]}
-                    accessibilityLiveRegion="polite"
-                  >
-                    <View style={base.infoRow}>
-                      <MaterialIcons
-                        name={
-                          pendientes > 0
-                            ? 'checklist'
-                            : avisados === 0 && cambios.length === 0
-                              ? 'check-circle'
-                              : 'info-outline'
-                        }
-                        size={20}
-                        color={
-                          pendientes === 0 && avisados === 0 && cambios.length === 0
-                            ? COLORS.success
-                            : COLORS.text
-                        }
-                      />
-                      <Text style={styles.sideTitle} accessibilityRole="header">
-                        {pendientes > 0
-                          ? `${pendientes} de ${preferencias.length} objetos por revisar`
-                          : cambios.length > 0
-                            ? 'Revisión lista para guardar'
-                            : avisados === 0
-                              ? 'Habitación verificada'
-                              : 'Habitación revisada'}
-                      </Text>
-                    </View>
-                    <Text style={styles.sideText}>
-                      {pendientes > 0
-                        ? 'Revisa cada objeto. No se enviará nada hasta que pulses «Guardar revisión».'
-                        : cambios.length > 0
-                          ? `Pulsa «Guardar revisión» para enviar los cambios${
-                              nuevosAvisos > 0
-                                ? ` y avisar al huésped de ${nuevosAvisos} ${
-                                    nuevosAvisos === 1 ? 'objeto' : 'objetos'
-                                  }`
-                                : ''
-                            }.`
-                          : avisados === 0
-                            ? 'Todos los objetos están en el lugar acordado con el huésped.'
-                            : `${avisados} ${
-                                avisados === 1 ? 'objeto no está' : 'objetos no están'
-                              } en su sitio. El huésped ha sido avisado de dónde ${
-                                avisados === 1 ? 'está' : 'están'
-                              }.`}
-                    </Text>
-                    {pendientes > 0 ? (
-                      <Pressable
-                        style={({ pressed }) => [
-                          base.lightBtn,
-                          styles.okBtn,
-                          pressed && base.pressed,
-                        ]}
-                        onPress={handleMarkAllEnSitio}
-                        accessibilityRole="button"
-                        accessibilityLabel="Marcar todos los objetos pendientes como en su sitio"
-                      >
-                        <MaterialIcons name="done-all" size={17} color={COLORS.success} />
-                        <Text style={[base.lightBtnText, styles.okBtnText]}>
-                          {avisados > 0 ? 'El resto en su sitio' : 'Todo en su sitio'}
+                      ]}
+                      accessibilityLiveRegion="polite"
+                    >
+                      <View style={base.infoRow}>
+                        <MaterialIcons
+                          name={
+                            pendientes > 0
+                              ? 'checklist'
+                              : avisados === 0 && cambios.length === 0
+                                ? 'check-circle'
+                                : 'info-outline'
+                          }
+                          size={20}
+                          color={
+                            pendientes === 0 && avisados === 0 && cambios.length === 0
+                              ? COLORS.success
+                              : COLORS.text
+                          }
+                        />
+                        <Text style={styles.sideTitle} accessibilityRole="header">
+                          {pendientes > 0
+                            ? `${pendientes} de ${preferencias.length} objetos por revisar`
+                            : cambios.length > 0
+                              ? 'Revisión lista para guardar'
+                              : avisados === 0
+                                ? 'Habitación verificada'
+                                : 'Habitación revisada'}
                         </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
-
-                {/* Distribución de la habitación */}
-                {habitacion?.mapa_voz ? (
-                  <View style={base.card}>
-                    <View style={base.infoRow}>
-                      <MaterialIcons name="map" size={20} color={COLORS.mutedText} />
-                      <Text style={styles.sideTitle} accessibilityRole="header">
-                        Distribución
+                      </View>
+                      <Text style={styles.sideText}>
+                        {pendientes > 0
+                          ? 'Revisa cada objeto. No se enviará nada hasta que pulses «Guardar revisión».'
+                          : cambios.length > 0
+                            ? `Pulsa «Guardar revisión» para enviar los cambios${nuevosAvisos > 0
+                              ? ` y avisar al huésped de ${nuevosAvisos} ${nuevosAvisos === 1 ? 'objeto' : 'objetos'
+                              }`
+                              : ''
+                            }.`
+                            : avisados === 0
+                              ? 'Todos los objetos están en el lugar acordado con el huésped.'
+                              : `${avisados} ${avisados === 1 ? 'objeto no está' : 'objetos no están'
+                              } en su sitio. El huésped ha sido avisado de dónde ${avisados === 1 ? 'está' : 'están'
+                              }.`}
                       </Text>
+                      {pendientes > 0 ? (
+                        <Pressable
+                          style={({ pressed }) => [
+                            base.lightBtn,
+                            styles.okBtn,
+                            pressed && base.pressed,
+                          ]}
+                          onPress={handleMarkAllEnSitio}
+                          accessibilityRole="button"
+                          accessibilityLabel="Marcar todos los objetos pendientes como en su sitio"
+                        >
+                          <MaterialIcons name="done-all" size={17} color={COLORS.success} />
+                          <Text style={[base.lightBtnText, styles.okBtnText]}>
+                            {avisados > 0 ? 'El resto en su sitio' : 'Todo en su sitio'}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                     </View>
-                    <Text style={styles.sideText}>{habitacion.mapa_voz}</Text>
-                  </View>
-                ) : null}
-              </View>
+                  ) : null}
 
-              {/* Columna principal: objetos (izquierda en portátil) */}
-              <View style={isWide ? base.desktopLeftCol : undefined}>
-                <View style={base.introSection}>
-                  <Text style={base.pageTitle} accessibilityRole="header">
-                    Habitación {habitacion?.numero ?? ''}
-                  </Text>
-                  <Text style={base.pageSubtitle}>
-                    {reserva
-                      ? `Estancia: ${new Date(reserva.entrada).toLocaleDateString('es-ES')} — ${new Date(
-                          reserva.salida
-                        ).toLocaleDateString('es-ES')}. `
-                      : ''}
-                    Comprueba cada objeto al terminar. Si alguno no puede volver a su sitio,
-                    cámbialo e indica el motivo.
-                  </Text>
+                  {/* Distribución de la habitación */}
+                  {habitacion?.mapa_voz ? (
+                    <View style={base.card}>
+                      <View style={base.infoRow}>
+                        <MaterialIcons name="map" size={20} color={COLORS.mutedText} />
+                        <Text style={styles.sideTitle} accessibilityRole="header">
+                          Distribución
+                        </Text>
+                      </View>
+                      <Text style={styles.sideText}>{habitacion.mapa_voz}</Text>
+                    </View>
+                  ) : null}
                 </View>
 
-                <Text style={base.sectionTitle} accessibilityRole="header">
-                  Objetos del huésped ({lista.length})
-                </Text>
-
-                {lista.length === 0 ? (
-                  <View style={base.emptyCard}>
-                    <Text style={base.emptyTitle}>Sin preferencias</Text>
-                    <Text style={base.emptySubtitle}>
-                      El huésped no ha marcado ubicaciones en esta habitación.
+                {/* Columna principal: objetos (izquierda en portátil) */}
+                <View style={isWide ? base.desktopLeftCol : undefined}>
+                  <View style={base.introSection}>
+                    <Text style={base.pageTitle} accessibilityRole="header">
+                      Habitación {habitacion?.numero ?? ''}
+                    </Text>
+                    <Text style={base.pageSubtitle}>
+                      {reserva
+                        ? `Estancia: ${new Date(reserva.entrada).toLocaleDateString('es-ES')} — ${new Date(
+                          reserva.salida
+                        ).toLocaleDateString('es-ES')}. `
+                        : ''}
+                      Comprueba cada objeto al terminar. Si alguno no puede volver a su sitio,
+                      cámbialo e indica el motivo.
                     </Text>
                   </View>
-                ) : (
-                  <View style={[base.grid, isDesktop && base.gridWide]}>
-                    {lista.map((p) => {
-                      const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
-                      const loc = locMap.get(p.localizacion_id);
-                      const actual = p.localizacion_actual_id
-                        ? locMap.get(p.localizacion_actual_id)?.nombre
-                        : undefined;
-                      const enSitio = p.estado === 'en_sitio';
-                      const fuera = p.estado === 'fuera_de_sitio';
-                      const sinGuardar = idsCambios.has(p.id);
 
-                      return (
-                        <View key={p.id} style={[base.card, isDesktop && base.cardGrid]}>
-                          <View style={styles.cardBody}>
-                            <View
-                              style={base.cardTopRow}
-                              accessible
-                              accessibilityLabel={`${nombre}. ${
-                                ESTADO_LABEL[p.estado] ?? p.estado
-                              }.${p.aviso_admin ? ' Cambiado por el huésped.' : ''}${
-                                sinGuardar ? ' Cambio sin guardar.' : ''
-                              }`}
-                            >
-                              <View style={base.cardTitleWrap}>
-                                <Text style={base.cardTitle}>{nombre}</Text>
-                                {p.aviso_admin ? (
-                                  <View style={styles.guestTag}>
-                                    <Text style={styles.guestTagText}>Cambiado por el huésped</Text>
+                  <Text style={base.sectionTitle} accessibilityRole="header">
+                    Objetos del huésped ({lista.length})
+                  </Text>
+
+                  {lista.length === 0 ? (
+                    <View style={base.emptyCard}>
+                      <Text style={base.emptyTitle}>Sin preferencias</Text>
+                      <Text style={base.emptySubtitle}>
+                        El huésped no ha marcado ubicaciones en esta habitación.
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={[base.grid, isDesktop && base.gridWide]}>
+                      {lista.map((p) => {
+                        const nombre = objMap.get(p.objeto_id)?.nombre ?? 'Objeto';
+                        const loc = locMap.get(p.localizacion_id);
+                        const actual = p.localizacion_actual_id
+                          ? locMap.get(p.localizacion_actual_id)?.nombre
+                          : undefined;
+                        const enSitio = p.estado === 'en_sitio';
+                        const fuera = p.estado === 'fuera_de_sitio';
+                        const sinGuardar = idsCambios.has(p.id);
+
+                        return (
+                          <View key={p.id} style={[base.card, isDesktop && base.cardGrid]}>
+                            <View style={styles.cardBody}>
+                              <View
+                                style={base.cardTopRow}
+                                accessible
+                                accessibilityLabel={`${nombre}. ${ESTADO_LABEL[p.estado] ?? p.estado
+                                  }.${p.aviso_admin ? ' Cambiado por el huésped.' : ''}${sinGuardar ? ' Cambio sin guardar.' : ''
+                                  }`}
+                              >
+                                <View style={base.cardTitleWrap}>
+                                  <Text style={base.cardTitle}>{nombre}</Text>
+                                  {p.aviso_admin ? (
+                                    <View style={styles.guestTag}>
+                                      <Text style={styles.guestTagText}>Cambiado por el huésped</Text>
+                                    </View>
+                                  ) : null}
+                                  {sinGuardar ? (
+                                    <View style={base.tag}>
+                                      <Text style={base.tagText}>Sin guardar</Text>
+                                    </View>
+                                  ) : null}
+                                </View>
+                                <EstadoBadge estado={p.estado} />
+                              </View>
+
+                              <View style={base.cardDivider} />
+
+                              <View style={styles.cardCenter}>
+                                <View
+                                  style={base.infoRow}
+                                  accessible
+                                  accessibilityLabel={`Su sitio: ${loc?.nombre ?? 'sin indicar'}${loc?.descripcion_voz ? `, ${loc.descripcion_voz}` : ''
+                                    }`}
+                                >
+                                  <MaterialIcons
+                                    name="location-on"
+                                    size={18}
+                                    color={COLORS.mutedText}
+                                  />
+                                  <View style={base.infoTextWrap}>
+                                    <Text style={base.infoName}>
+                                      {loc?.nombre ?? 'Sin sitio indicado'}
+                                    </Text>
+                                    {loc?.descripcion_voz ? (
+                                      <Text style={base.infoDesc}>{loc.descripcion_voz}</Text>
+                                    ) : null}
+                                  </View>
+                                </View>
+
+                                {fuera ? (
+                                  <View
+                                    style={base.infoRow}
+                                    accessible
+                                    accessibilityLabel={`Ahora está en ${actual ?? 'fuera de la habitación'
+                                      }.${p.motivo ? ` Motivo: ${p.motivo}.` : ''}`}
+                                  >
+                                    <MaterialIcons
+                                      name="swap-horiz"
+                                      size={18}
+                                      color={COLORS.danger}
+                                    />
+                                    <View style={base.infoTextWrap}>
+                                      <Text style={base.infoLabel}>AHORA ESTÁ EN</Text>
+                                      <Text style={base.infoName}>
+                                        {actual ?? 'Fuera de la habitación'}
+                                      </Text>
+                                      {p.motivo ? (
+                                        <Text style={base.motivoText}>Motivo: {p.motivo}</Text>
+                                      ) : null}
+                                    </View>
                                   </View>
                                 ) : null}
-                                {sinGuardar ? (
-                                  <View style={base.tag}>
-                                    <Text style={base.tagText}>Sin guardar</Text>
-                                  </View>
+
+                                {!sinGuardar && p.estado !== 'sin_verificar' ? (
+                                  <Text style={styles.smallMuted}>
+                                    Última revisión: {formatRevision(p.actualizado_en)}
+                                  </Text>
                                 ) : null}
                               </View>
-                              <EstadoBadge estado={p.estado} />
                             </View>
 
                             <View style={base.cardDivider} />
 
-                            <View style={styles.cardCenter}>
-                              <View
-                                style={base.infoRow}
-                                accessible
-                                accessibilityLabel={`Su sitio: ${loc?.nombre ?? 'sin indicar'}${
-                                  loc?.descripcion_voz ? `, ${loc.descripcion_voz}` : ''
-                                }`}
+                            {/* Acciones */}
+                            <View style={base.actionsRow}>
+                              <Pressable
+                                style={({ pressed }) => [
+                                  base.lightBtn,
+                                  styles.okBtn,
+                                  enSitio && base.btnDisabled,
+                                  pressed && base.pressed,
+                                ]}
+                                onPress={() => handleMarkEnSitio(p)}
+                                disabled={enSitio}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${nombre}: está en su sitio`}
+                                accessibilityState={{ disabled: enSitio, selected: enSitio }}
                               >
-                                <MaterialIcons
-                                  name="location-on"
-                                  size={18}
-                                  color={COLORS.mutedText}
-                                />
-                                <View style={base.infoTextWrap}>
-                                  <Text style={base.infoName}>
-                                    {loc?.nombre ?? 'Sin sitio indicado'}
-                                  </Text>
-                                  {loc?.descripcion_voz ? (
-                                    <Text style={base.infoDesc}>{loc.descripcion_voz}</Text>
-                                  ) : null}
-                                </View>
-                              </View>
-
-                              {fuera ? (
-                                <View
-                                  style={base.infoRow}
-                                  accessible
-                                  accessibilityLabel={`Ahora está en ${
-                                    actual ?? 'fuera de la habitación'
-                                  }.${p.motivo ? ` Motivo: ${p.motivo}.` : ''}`}
-                                >
-                                  <MaterialIcons
-                                    name="swap-horiz"
-                                    size={18}
-                                    color={COLORS.danger}
-                                  />
-                                  <View style={base.infoTextWrap}>
-                                    <Text style={base.infoLabel}>AHORA ESTÁ EN</Text>
-                                    <Text style={base.infoName}>
-                                      {actual ?? 'Fuera de la habitación'}
-                                    </Text>
-                                    {p.motivo ? (
-                                      <Text style={base.motivoText}>Motivo: {p.motivo}</Text>
-                                    ) : null}
-                                  </View>
-                                </View>
-                              ) : null}
-
-                              {!sinGuardar && p.estado !== 'sin_verificar' ? (
-                                <Text style={styles.smallMuted}>
-                                  Última revisión: {formatRevision(p.actualizado_en)}
+                                <MaterialIcons name="check" size={17} color={COLORS.success} />
+                                <Text style={[base.lightBtnText, styles.okBtnText]}>
+                                  En su sitio
                                 </Text>
-                              ) : null}
+                              </Pressable>
+
+                              <Pressable
+                                style={({ pressed }) => [base.darkBtn, pressed && base.pressed]}
+                                onPress={() => openMoveModal(p)}
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                  fuera
+                                    ? `${nombre}: editar el cambio de sitio`
+                                    : `${nombre}: cambiar de sitio e indicar el motivo`
+                                }
+                              >
+                                <Text style={base.darkBtnText}>
+                                  {fuera ? 'Editar cambio' : 'Cambiar de sitio'}
+                                </Text>
+                              </Pressable>
                             </View>
                           </View>
-
-                          <View style={base.cardDivider} />
-
-                          {/* Acciones */}
-                          <View style={base.actionsRow}>
-                            <Pressable
-                              style={({ pressed }) => [
-                                base.lightBtn,
-                                styles.okBtn,
-                                enSitio && base.btnDisabled,
-                                pressed && base.pressed,
-                              ]}
-                              onPress={() => handleMarkEnSitio(p)}
-                              disabled={enSitio}
-                              accessibilityRole="button"
-                              accessibilityLabel={`${nombre}: está en su sitio`}
-                              accessibilityState={{ disabled: enSitio, selected: enSitio }}
-                            >
-                              <MaterialIcons name="check" size={17} color={COLORS.success} />
-                              <Text style={[base.lightBtnText, styles.okBtnText]}>
-                                En su sitio
-                              </Text>
-                            </Pressable>
-
-                            <Pressable
-                              style={({ pressed }) => [base.darkBtn, pressed && base.pressed]}
-                              onPress={() => openMoveModal(p)}
-                              accessibilityRole="button"
-                              accessibilityLabel={
-                                fuera
-                                  ? `${nombre}: editar el cambio de sitio`
-                                  : `${nombre}: cambiar de sitio e indicar el motivo`
-                              }
-                            >
-                              <Text style={base.darkBtnText}>
-                                {fuera ? 'Editar cambio' : 'Cambiar de sitio'}
-                              </Text>
-                            </Pressable>
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
-            </View>
-          )}
-        </View>
-      </ScrollView>
-
-      {/* Barra inferior: guardar la revisión completa */}
-      {!loading && preferencias.length > 0 ? (
-        <View style={styles.saveBar}>
-          <View style={styles.saveBarInner}>
-            <View style={isPhone ? base.phoneFullWidth : { flex: 1 }}>
-              <Text style={styles.saveBarTitle}>
-                {cambios.length === 0
-                  ? avisosHuesped.length > 0
-                    ? 'Avisos del huésped por confirmar'
-                    : 'Sin cambios pendientes'
-                  : `${cambios.length} ${cambios.length === 1 ? 'cambio' : 'cambios'} sin guardar`}
-              </Text>
-              {pendientes > 0 ? (
-                <Text style={styles.saveBarHint}>
-                  Revisa los {pendientes} objetos que faltan para poder guardar.
-                </Text>
-              ) : avisosHuesped.length > 0 ? (
-                <Text style={styles.saveBarHint}>
-                  Al guardar se marcarán como vistos {avisosHuesped.length}{' '}
-                  {avisosHuesped.length === 1 ? 'aviso' : 'avisos'} del huésped.
-                </Text>
-              ) : null}
-            </View>
-
-            {cambios.length > 0 ? (
-              <Pressable
-                style={({ pressed }) => [
-                  base.lightBtn,
-                  isPhone && styles.phoneBtn,
-                  pressed && base.pressed,
-                ]}
-                onPress={handleDescartar}
-                disabled={savingAll}
-                accessibilityRole="button"
-                accessibilityLabel="Descartar los cambios sin guardar"
-              >
-                <MaterialIcons name="undo" size={17} color={COLORS.text} />
-                <Text style={base.lightBtnText}>Descartar</Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              style={({ pressed }) => [
-                base.accentBtn,
-                isPhone && styles.phoneBtn,
-                !puedeGuardar && base.btnDisabled,
-                pressed && base.pressed,
-              ]}
-              onPress={handleGuardarRevision}
-              disabled={!puedeGuardar}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !puedeGuardar }}
-              accessibilityLabel={
-                nuevosAvisos > 0 ? 'Guardar revisión y avisar al huésped' : 'Guardar revisión'
-              }
-              accessibilityHint={
-                pendientes > 0 ? `Faltan ${pendientes} objetos por revisar` : undefined
-              }
-            >
-              {savingAll ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Text style={base.accentBtnText}>
-                  {nuevosAvisos > 0 ? 'Guardar y avisar al huésped' : 'Guardar revisión'}
-                </Text>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-
-      {/* Modal "Cambiar de sitio" */}
-      <Modal
-        visible={movePref !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={closeMoveModal}
-      >
-        <View style={base.modalBackdrop} accessibilityViewIsModal={true}>
-          <View style={base.modalCard}>
-            <View style={base.modalHeader}>
-              <View style={{ flex: 1 }}>
-                <Text style={base.modalTitle} accessibilityRole="header">
-                  ¿Dónde lo has dejado?
-                </Text>
-                <Text style={base.modalSubtitle}>{moveObjName}</Text>
-              </View>
-              <Pressable
-                onPress={closeMoveModal}
-                style={({ pressed }) => [base.modalCloseBtn, pressed && base.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar sin cambiar"
-              >
-                <Text style={base.modalCloseText}>Cerrar</Text>
-              </Pressable>
-            </View>
-
-            {/* El contenido se desplaza entero para que nada se corte en pantallas bajas */}
-            <ScrollView
-              style={styles.modalBody}
-              keyboardShouldPersistTaps="handled"
-            >
-            <View style={styles.modalNotice}>
-              <MaterialIcons name="info-outline" size={16} color={COLORS.warning} />
-              <Text style={styles.modalNoticeText}>
-                Al guardar la revisión se avisará al huésped de dónde está el objeto y por qué no
-                está en su sitio.
-              </Text>
-            </View>
-
-            <View>
-              <Pressable
-                style={({ pressed }) => [
-                  base.modalLocItem,
-                  moveLocId === null && base.modalLocItemSelected,
-                  pressed && base.pressed,
-                ]}
-                onPress={() => setMoveLocId(null)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: moveLocId === null }}
-                accessibilityLabel="Fuera de la habitación"
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={base.modalLocName}>Fuera de la habitación</Text>
-                  <Text style={base.modalLocDesc}>Retirado para limpiar, reparar o reponer</Text>
+                        );
+                      })}
+                    </View>
+                  )}
                 </View>
-                {moveLocId === null ? (
-                  <Text style={base.selectedCheck}>Elegido</Text>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Barra inferior: guardar la revisión completa */}
+        {!loading && preferencias.length > 0 ? (
+          <View style={styles.saveBar}>
+            <View style={styles.saveBarInner}>
+              <View style={isPhone ? base.phoneFullWidth : { flex: 1 }}>
+                <Text style={styles.saveBarTitle}>
+                  {cambios.length === 0
+                    ? avisosHuesped.length > 0
+                      ? 'Avisos del huésped por confirmar'
+                      : 'Sin cambios pendientes'
+                    : `${cambios.length} ${cambios.length === 1 ? 'cambio' : 'cambios'} sin guardar`}
+                </Text>
+                {pendientes > 0 ? (
+                  <Text style={styles.saveBarHint}>
+                    Revisa los {pendientes} objetos que faltan para poder guardar.
+                  </Text>
+                ) : avisosHuesped.length > 0 ? (
+                  <Text style={styles.saveBarHint}>
+                    Al guardar se marcarán como vistos {avisosHuesped.length}{' '}
+                    {avisosHuesped.length === 1 ? 'aviso' : 'avisos'} del huésped.
+                  </Text>
+                ) : null}
+              </View>
+
+              {cambios.length > 0 ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    base.lightBtn,
+                    isPhone && styles.phoneBtn,
+                    pressed && base.pressed,
+                  ]}
+                  onPress={handleDescartar}
+                  disabled={savingAll}
+                  accessibilityRole="button"
+                  accessibilityLabel="Descartar los cambios sin guardar"
+                >
+                  <MaterialIcons name="undo" size={17} color={COLORS.text} />
+                  <Text style={base.lightBtnText}>Descartar</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                style={({ pressed }) => [
+                  base.accentBtn,
+                  isPhone && styles.phoneBtn,
+                  !puedeGuardar && base.btnDisabled,
+                  pressed && base.pressed,
+                ]}
+                onPress={handleGuardarRevision}
+                disabled={!puedeGuardar}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !puedeGuardar }}
+                accessibilityLabel={
+                  nuevosAvisos > 0 ? 'Guardar revisión y avisar al huésped' : 'Guardar revisión'
+                }
+                accessibilityHint={
+                  pendientes > 0 ? `Faltan ${pendientes} objetos por revisar` : undefined
+                }
+              >
+                {savingAll ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Text style={base.selectArrow}>Elegir →</Text>
+                  <Text style={base.accentBtnText}>
+                    {nuevosAvisos > 0 ? 'Guardar y avisar al huésped' : 'Guardar revisión'}
+                  </Text>
                 )}
               </Pressable>
+            </View>
+          </View>
+        ) : null}
 
-              {moveOptions.map((loc) => {
-                const selected = moveLocId === loc.id;
-                return (
+        {/* Modal "Cambiar de sitio" */}
+        <Modal
+          visible={movePref !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={closeMoveModal}
+        >
+          <View style={base.modalBackdrop} accessibilityViewIsModal={true}>
+            <View style={base.modalCard}>
+              <View style={base.modalHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text style={base.modalTitle} accessibilityRole="header">
+                    ¿Dónde lo has dejado?
+                  </Text>
+                  <Text style={base.modalSubtitle}>{moveObjName}</Text>
+                </View>
+                <Pressable
+                  onPress={closeMoveModal}
+                  style={({ pressed }) => [base.modalCloseBtn, pressed && base.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar sin cambiar"
+                >
+                  <Text style={base.modalCloseText}>Cerrar</Text>
+                </Pressable>
+              </View>
+
+              {/* El contenido se desplaza entero para que nada se corte en pantallas bajas */}
+              <ScrollView
+                style={styles.modalBody}
+                keyboardShouldPersistTaps="handled"
+              >
+                <View style={styles.modalNotice}>
+                  <MaterialIcons name="info-outline" size={16} color={COLORS.warning} />
+                  <Text style={styles.modalNoticeText}>
+                    Al guardar la revisión se avisará al huésped de dónde está el objeto y por qué no
+                    está en su sitio.
+                  </Text>
+                </View>
+
+                <View>
                   <Pressable
-                    key={loc.id}
                     style={({ pressed }) => [
                       base.modalLocItem,
-                      selected && base.modalLocItemSelected,
+                      moveLocId === null && base.modalLocItemSelected,
                       pressed && base.pressed,
                     ]}
-                    onPress={() => setMoveLocId(loc.id)}
+                    onPress={() => setMoveLocId(null)}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={`${loc.nombre}${
-                      loc.descripcion_voz ? `, ${loc.descripcion_voz}` : ''
-                    }`}
+                    accessibilityState={{ checked: moveLocId === null }}
+                    accessibilityLabel="Fuera de la habitación"
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={base.modalLocName}>{loc.nombre}</Text>
-                      {loc.descripcion_voz ? (
-                        <Text style={base.modalLocDesc}>{loc.descripcion_voz}</Text>
-                      ) : null}
+                      <Text style={base.modalLocName}>Fuera de la habitación</Text>
+                      <Text style={base.modalLocDesc}>Retirado para limpiar, reparar o reponer</Text>
                     </View>
-                    {selected ? (
+                    {moveLocId === null ? (
                       <Text style={base.selectedCheck}>Elegido</Text>
                     ) : (
-                      <Text style={base.selectArrow}>Elegir →</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Text style={base.selectArrow}>Elegir</Text>
+                        <MaterialIcons
+                          name="arrow-forward"
+                          size={16}
+                          color={COLORS.text}
+                          accessible={false}
+                          importantForAccessibility="no"
+                        />
+                      </View>
                     )}
                   </Pressable>
-                );
-              })}
-            </View>
 
-            <Text style={styles.modalLabel}>Motivo (obligatorio, lo leerá el huésped)</Text>
-            <View style={[base.chipRow, { marginBottom: 10 }]}>
-              {MOTIVOS_RAPIDOS.map((m) => {
-                const active = moveMotivo === m;
-                return (
-                  <Pressable
-                    key={m}
-                    style={({ pressed }) => [
-                      base.chip,
-                      active && base.chipActive,
-                      pressed && base.pressed,
-                    ]}
-                    onPress={() => setMoveMotivo(m)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Motivo: ${m}`}
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text style={[base.chipText, active && base.chipTextActive]}>{m}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <TextInput
-              style={base.input}
-              value={moveMotivo}
-              onChangeText={setMoveMotivo}
-              placeholder="O escribe el motivo (ej: la lámpara está en reparación)"
-              placeholderTextColor={COLORS.mutedText}
-              accessibilityLabel="Motivo del cambio"
-            />
+                  {moveOptions.map((loc) => {
+                    const selected = moveLocId === loc.id;
+                    return (
+                      <Pressable
+                        key={loc.id}
+                        style={({ pressed }) => [
+                          base.modalLocItem,
+                          selected && base.modalLocItemSelected,
+                          pressed && base.pressed,
+                        ]}
+                        onPress={() => setMoveLocId(loc.id)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        accessibilityLabel={`${loc.nombre}${loc.descripcion_voz ? `, ${loc.descripcion_voz}` : ''
+                          }`}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <Text style={base.modalLocName}>{loc.nombre}</Text>
+                          {loc.descripcion_voz ? (
+                            <Text style={base.modalLocDesc}>{loc.descripcion_voz}</Text>
+                          ) : null}
+                        </View>
+                        {selected ? (
+                          <Text style={base.selectedCheck}>Elegido</Text>
+                        ) : (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Text style={base.selectArrow}>Elegir</Text>
+                        <MaterialIcons
+                          name="arrow-forward"
+                          size={16}
+                          color={COLORS.text}
+                          accessible={false}
+                          importantForAccessibility="no"
+                        />
+                      </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
 
-            <Pressable
-              style={({ pressed }) => [
-                base.darkBtn,
-                styles.modalSaveBtn,
-                motivoVacio && base.btnDisabled,
-                pressed && base.pressed,
-              ]}
-              onPress={handleSaveMoved}
-              disabled={motivoVacio}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: motivoVacio }}
-              accessibilityHint={motivoVacio ? 'Indica primero el motivo' : undefined}
-            >
-              <Text style={base.darkBtnText}>Aceptar</Text>
-            </Pressable>
-            </ScrollView>
+                <Text style={styles.modalLabel}>Motivo (obligatorio, lo leerá el huésped)</Text>
+                <View style={[base.chipRow, { marginBottom: 10 }]}>
+                  {MOTIVOS_RAPIDOS.map((m) => {
+                    const active = moveMotivo === m;
+                    return (
+                      <Pressable
+                        key={m}
+                        style={({ pressed }) => [
+                          base.chip,
+                          active && base.chipActive,
+                          pressed && base.pressed,
+                        ]}
+                        onPress={() => setMoveMotivo(m)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Motivo: ${m}`}
+                        accessibilityState={{ selected: active }}
+                      >
+                        <Text style={[base.chipText, active && base.chipTextActive]}>{m}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  style={base.input}
+                  value={moveMotivo}
+                  onChangeText={setMoveMotivo}
+                  placeholder="O escribe el motivo (ej: la lámpara está en reparación)"
+                  placeholderTextColor={COLORS.mutedText}
+                  accessibilityLabel="Motivo del cambio"
+                />
+
+                <Pressable
+                  style={({ pressed }) => [
+                    base.darkBtn,
+                    styles.modalSaveBtn,
+                    motivoVacio && base.btnDisabled,
+                    pressed && base.pressed,
+                  ]}
+                  onPress={handleSaveMoved}
+                  disabled={motivoVacio}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: motivoVacio }}
+                  accessibilityHint={motivoVacio ? 'Indica primero el motivo' : undefined}
+                >
+                  <Text style={base.darkBtnText}>Aceptar</Text>
+                </Pressable>
+              </ScrollView>
+            </View>
           </View>
-        </View>
-      </Modal>
-    </View>
-  );
+        </Modal>
+      </View>
+      );
 }
 
-const styles = StyleSheet.create({
-  cardBody: {
-    flex: 1,
-    gap: 8,
+      const styles = StyleSheet.create({
+        cardBody: {
+        flex: 1,
+      gap: 8,
   },
-  cardCenter: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 8,
+      cardCenter: {
+        flex: 1,
+      justifyContent: 'center',
+      gap: 8,
   },
-  smallMuted: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
+      smallMuted: {
+        fontSize: 12,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.mutedText,
   },
-  sideTitle: {
-    flex: 1,
-    fontSize: 16,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      sideTitle: {
+        flex: 1,
+      fontSize: 16,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  sideText: {
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    lineHeight: 20,
+      sideText: {
+        fontSize: 14,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.mutedText,
+      lineHeight: 20,
   },
-  summaryDone: {
-    backgroundColor: COLORS.successSoft,
-    borderColor: COLORS.successSoft,
+      summaryDone: {
+        backgroundColor: COLORS.successSoft,
+      borderColor: COLORS.successSoft,
   },
-  summaryNotified: {
-    backgroundColor: COLORS.warningSoft,
-    borderColor: COLORS.warningSoft,
+      summaryNotified: {
+        backgroundColor: COLORS.warningSoft,
+      borderColor: COLORS.warningSoft,
   },
-  okBtn: {
-    backgroundColor: COLORS.successSoft,
+      okBtn: {
+        backgroundColor: COLORS.successSoft,
   },
-  okBtnText: {
-    color: COLORS.success,
+      okBtnText: {
+        color: COLORS.success,
   },
-  guestCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.accent,
+      guestCard: {
+        borderLeftWidth: 4,
+      borderLeftColor: COLORS.accent,
   },
-  guestItem: {
-    backgroundColor: '#FAFAFA',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 10,
-    gap: 2,
+      guestItem: {
+        backgroundColor: '#FAFAFA',
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      padding: 10,
+      gap: 2,
   },
-  guestItemName: {
-    fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      guestItemName: {
+        fontSize: 15,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  guestItemText: {
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.text,
+      guestItemText: {
+        fontSize: 14,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.text,
   },
-  guestTag: {
-    backgroundColor: COLORS.accentSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+      guestTag: {
+        backgroundColor: COLORS.accentSoft,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 6,
   },
-  guestTagText: {
-    fontSize: 12,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.accent,
+      guestTagText: {
+        fontSize: 12,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.accent,
   },
-  saveBar: {
-    backgroundColor: COLORS.card,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+      saveBar: {
+        backgroundColor: COLORS.card,
+      borderTopWidth: 1,
+      borderTopColor: COLORS.border,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
   },
-  saveBarInner: {
-    width: '100%',
-    maxWidth: 1280,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
+      saveBarInner: {
+        width: '100%',
+      maxWidth: 1280,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 10,
   },
-  saveBarTitle: {
-    fontSize: 15,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      saveBarTitle: {
+        fontSize: 15,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  saveBarHint: {
-    fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    marginTop: 2,
+      saveBarHint: {
+        fontSize: 13,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.mutedText,
+      marginTop: 2,
   },
-  modalNotice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    backgroundColor: COLORS.warningSoft,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 14,
+      modalNotice: {
+        flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      backgroundColor: COLORS.warningSoft,
+      borderRadius: 8,
+      padding: 10,
+      marginBottom: 14,
   },
-  modalNoticeText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.warning,
-    lineHeight: 19,
+      modalNoticeText: {
+        flex: 1,
+      fontSize: 13,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.warning,
+      lineHeight: 19,
   },
-  modalBody: {
-    flexShrink: 1,
+      modalBody: {
+        flexShrink: 1,
   },
-  // En móvil, los botones de la barra de guardar se reparten el ancho
-  phoneBtn: {
-    flexGrow: 1,
-    justifyContent: 'center',
+      // En móvil, los botones de la barra de guardar se reparten el ancho
+      phoneBtn: {
+        flexGrow: 1,
+      justifyContent: 'center',
   },
-  modalList: {
-    maxHeight: 280,
+      modalList: {
+        maxHeight: 280,
   },
-  modalLabel: {
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
-    marginTop: 12,
-    marginBottom: 8,
+      modalLabel: {
+        fontSize: 14,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
+      marginTop: 12,
+      marginBottom: 8,
   },
-  modalSaveBtn: {
-    flex: 0,
-    marginTop: 16,
-    paddingVertical: BUTTON_PADDING_VERTICAL,
+      modalSaveBtn: {
+        flex: 0,
+      marginTop: 16,
+      paddingVertical: BUTTON_PADDING_VERTICAL,
   },
 });

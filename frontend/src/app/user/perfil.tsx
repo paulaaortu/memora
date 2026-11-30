@@ -9,11 +9,14 @@ import {
   View,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useCuentaHuesped } from '../../hooks/use-cuenta-huesped';
 import { supabase } from '../../services/supabase';
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../constants/memora-styles';
+
+const LOGO_IMAGE = require('../../../assets/images/logo.svg');
 
 interface PreferenciaRow {
   id: string;
@@ -185,20 +188,39 @@ export default function PerfilScreen() {
       {/* Barra superior */}
       <View style={base.topBar}>
         <View style={base.topBarInner}>
-          <View>
-            <Text style={base.brand}>MEMORA</Text>
-            <Text style={base.roomBadge}>
-              Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <ExpoImage
+              source={LOGO_IMAGE}
+              style={{ width: 40, height: 40 }}
+              contentFit="contain"
+              accessible={false}
+            />
+            <View>
+              <Text style={base.brand}>MEMORA</Text>
+              <Text style={base.roomBadge}>
+                Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
+              </Text>
+            </View>
           </View>
 
           <Pressable
-            style={({ pressed }) => [base.logoutBtn, pressed && base.pressed]}
-            onPress={goBack}
+            style={({ pressed }) => [
+              base.logoutBtn,
+              { flexDirection: 'row', alignItems: 'center', gap: 6 },
+              pressed && base.pressed,
+            ]}
+            onPress={() => router.replace('/user')}
             accessibilityRole="button"
             accessibilityLabel="Volver a mis objetos"
           >
-            <Text style={base.logoutText}>← Mis objetos</Text>
+            <MaterialIcons
+              name="arrow-back"
+              size={18}
+              color={COLORS.text}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+            <Text style={base.logoutText}>Mis objetos</Text>
           </Pressable>
         </View>
       </View>
@@ -491,7 +513,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   bodyText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
     lineHeight: 20,
@@ -522,7 +544,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   prefPlaceText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_400Regular',
     color: COLORS.mutedText,
   },
@@ -542,7 +564,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   confirmText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.danger,
     lineHeight: 20,
@@ -557,7 +579,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   label: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
     color: COLORS.text,
   },
@@ -572,7 +594,7 @@ const styles = StyleSheet.create({
   },
   dangerBtnText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 15,
     fontFamily: 'AtkinsonHyperlegible_700Bold',
   },
 });

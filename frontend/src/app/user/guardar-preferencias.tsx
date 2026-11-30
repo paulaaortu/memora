@@ -9,11 +9,14 @@ import {
   View,
 } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { Image as ExpoImage } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useCuentaHuesped } from '../../hooks/use-cuenta-huesped';
 import { supabase } from '../../services/supabase';
 import { BUTTON_PADDING_VERTICAL, COLORS, base } from '../../constants/memora-styles';
+
+const LOGO_IMAGE = require('../../../assets/images/logo.svg');
 
 type Choice = 'no' | 'si' | null;
 
@@ -108,353 +111,372 @@ export default function GuardarPreferenciasScreen() {
       {/* Barra superior */}
       <View style={base.topBar}>
         <View style={base.topBarInner}>
-          <View>
-            <Text style={base.brand}>MEMORA</Text>
-            <Text style={base.roomBadge}>
-              Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
-            </Text>
-          </View>
-
-          <Pressable
-            style={({ pressed }) => [base.logoutBtn, pressed && base.pressed]}
-            onPress={goBack}
-            accessibilityRole="button"
-            accessibilityLabel="Volver a mis objetos"
-          >
-            <Text style={base.logoutText}>← Mis objetos</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={base.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={[base.pageContainer, styles.narrow]}>
-          <View style={base.introSection}>
-            <Text style={base.pageTitle} accessibilityRole="header">
-              Guardar mis preferencias
-            </Text>
-            <Text style={base.pageSubtitle}>
-              Decide si quieres que recordemos dónde te gusta encontrar tus objetos. Es voluntario
-              y puedes cambiar de opinión.
-            </Text>
-          </View>
-
-          {checking ? (
-            <View style={base.loadingCard}>
-              <ActivityIndicator size="large" color={COLORS.accent} />
-              <Text style={base.loadingText}>Comprobando tu reserva...</Text>
-            </View>
-          ) : tieneCuenta && !created ? (
-            <View style={base.card} accessibilityLiveRegion="polite">
-              <View style={base.infoRow}>
-                <MaterialIcons name="account-circle" size={22} color={COLORS.text} />
-                <Text style={styles.optionTitle} accessibilityRole="header">
-                  Ya tienes una cuenta
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ExpoImage
+                source={LOGO_IMAGE}
+                style={{ width: 40, height: 40 }}
+                contentFit="contain"
+                accessible={false}
+              />
+              <View>
+                <Text style={base.brand}>MEMORA</Text>
+                <Text style={base.roomBadge}>
+                  Habitación {session.habitacionNumero} · Reserva {session.reservaNumero}
                 </Text>
               </View>
-              <Text style={styles.bodyText}>
-                El correo de tu reserva ({session.email}) ya tiene una cuenta, así que tus
-                preferencias se guardan en ella y podrás recuperarlas en futuras estancias.
-              </Text>
-              <Pressable
-                style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
-                onPress={goBack}
-                accessibilityRole="button"
-              >
-                <Text style={base.darkBtnText}>Volver a mis objetos</Text>
-              </Pressable>
             </View>
-          ) : created ? (
-            <View
-              style={[base.card, styles.doneCard]}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-            >
-              <View style={base.infoRow}>
-                <MaterialIcons name="check-circle" size={22} color={COLORS.success} />
-                <Text style={styles.optionTitle}>Cuenta creada</Text>
-              </View>
-              <Text style={styles.bodyText}>
-                Hemos guardado tus preferencias en tu cuenta ({session.email}). Podrás
-                recuperarlas en futuras estancias con tu correo y tu contraseña.
-              </Text>
-              <Pressable
-                style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
-                onPress={goBack}
-                accessibilityRole="button"
-              >
-                <Text style={base.darkBtnText}>Volver a mis objetos</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              <Text style={base.sectionTitle} accessibilityRole="header">
-                ¿Qué prefieres?
-              </Text>
 
-              {/* Opción: no guardar */}
-              <Pressable
-                style={({ pressed }) => [
-                  base.card,
-                  styles.optionCard,
-                  choice === 'no' && styles.optionCardActive,
-                  pressed && base.pressed,
-                ]}
-                onPress={() => {
-                  setChoice('no');
-                  setError('');
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: choice === 'no' }}
-                accessibilityLabel="No guardar mis preferencias. Tu sesión solo se guardará durante tu estancia."
-              >
+            <Pressable
+              style={({ pressed }) => [
+              base.logoutBtn,
+              { flexDirection: 'row', alignItems: 'center', gap: 6 },
+              pressed && base.pressed,
+            ]}
+              onPress={goBack}
+              accessibilityRole="button"
+              accessibilityLabel="Volver a mis objetos"
+            >
+              <MaterialIcons
+              name="arrow-back"
+              size={18}
+              color={COLORS.text}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+            <Text style={base.logoutText}>Mis objetos</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={base.scrollContent} keyboardShouldPersistTaps="handled">
+          <View style={[base.pageContainer, styles.narrow]}>
+            <View style={base.introSection}>
+              <Text style={base.pageTitle} accessibilityRole="header">
+                Guardar mis preferencias
+              </Text>
+              <Text style={base.pageSubtitle}>
+                Decide si quieres que recordemos dónde te gusta encontrar tus objetos. Es voluntario
+                y puedes cambiar de opinión.
+              </Text>
+            </View>
+
+            {checking ? (
+              <View style={base.loadingCard}>
+                <ActivityIndicator size="large" color={COLORS.accent} />
+                <Text style={base.loadingText}>Comprobando tu reserva...</Text>
+              </View>
+            ) : tieneCuenta && !created ? (
+              <View style={base.card} accessibilityLiveRegion="polite">
                 <View style={base.infoRow}>
-                  <MaterialIcons
-                    name={choice === 'no' ? 'radio-button-checked' : 'radio-button-unchecked'}
-                    size={22}
-                    color={choice === 'no' ? COLORS.text : COLORS.mutedText}
-                  />
-                  <Text style={styles.optionTitle}>No guardar mis preferencias</Text>
+                  <MaterialIcons name="account-circle" size={22} color={COLORS.text} />
+                  <Text style={styles.optionTitle} accessibilityRole="header">
+                    Ya tienes una cuenta
+                  </Text>
                 </View>
                 <Text style={styles.bodyText}>
-                  Tu sesión solo se guardará durante el tiempo de tu estancia ({stay}). Pasada tu
-                  estancia no podrás recuperar tus preferencias en futuras reservas.
+                  El correo de tu reserva ({session.email}) ya tiene una cuenta, así que tus
+                  preferencias se guardan en ella y podrás recuperarlas en futuras estancias.
                 </Text>
-              </Pressable>
-
-              {choice === 'no' ? (
                 <Pressable
                   style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
                   onPress={goBack}
                   accessibilityRole="button"
                 >
-                  <Text style={base.darkBtnText}>Continuar sin guardar</Text>
+                  <Text style={base.darkBtnText}>Volver a mis objetos</Text>
                 </Pressable>
-              ) : null}
-
-              {/* Opción: guardar */}
-              <Pressable
-                style={({ pressed }) => [
-                  base.card,
-                  styles.optionCard,
-                  choice === 'si' && styles.optionCardActive,
-                  pressed && base.pressed,
-                ]}
-                onPress={() => {
-                  setChoice('si');
-                  setError('');
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: choice === 'si' }}
-                accessibilityLabel="Guardar mis preferencias creando una cuenta. Podrás recuperarlas en futuras estancias."
+              </View>
+            ) : created ? (
+              <View
+                style={[base.card, styles.doneCard]}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
               >
                 <View style={base.infoRow}>
-                  <MaterialIcons
-                    name={choice === 'si' ? 'radio-button-checked' : 'radio-button-unchecked'}
-                    size={22}
-                    color={choice === 'si' ? COLORS.text : COLORS.mutedText}
-                  />
-                  <Text style={styles.optionTitle}>Guardar mis preferencias</Text>
+                  <MaterialIcons name="check-circle" size={22} color={COLORS.success} />
+                  <Text style={styles.optionTitle}>Cuenta creada</Text>
                 </View>
                 <Text style={styles.bodyText}>
-                  Crea una cuenta con el correo electrónico asociado a tu reserva, eligiendo una
-                  contraseña. Así tus preferencias quedarán guardadas en tu cuenta y podrás
-                  recuperarlas en futuras estancias.
+                  Hemos guardado tus preferencias en tu cuenta ({session.email}). Podrás
+                  recuperarlas en futuras estancias con tu correo y tu contraseña.
                 </Text>
-              </Pressable>
+                <Pressable
+                  style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
+                  onPress={goBack}
+                  accessibilityRole="button"
+                >
+                  <Text style={base.darkBtnText}>Volver a mis objetos</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Text style={base.sectionTitle} accessibilityRole="header">
+                  ¿Qué prefieres?
+                </Text>
 
-              {choice === 'si' ? (
-                <View style={[base.card, styles.formCard]}>
-                  <Text style={styles.formTitle} accessibilityRole="header">
-                    Crea tu cuenta
+                {/* Opción: no guardar */}
+                <Pressable
+                  style={({ pressed }) => [
+                    base.card,
+                    styles.optionCard,
+                    choice === 'no' && styles.optionCardActive,
+                    pressed && base.pressed,
+                  ]}
+                  onPress={() => {
+                    setChoice('no');
+                    setError('');
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: choice === 'no' }}
+                  accessibilityLabel="No guardar mis preferencias. Tu sesión solo se guardará durante tu estancia."
+                >
+                  <View style={base.infoRow}>
+                    <MaterialIcons
+                      name={choice === 'no' ? 'radio-button-checked' : 'radio-button-unchecked'}
+                      size={22}
+                      color={choice === 'no' ? COLORS.text : COLORS.mutedText}
+                    />
+                    <Text style={styles.optionTitle}>No guardar mis preferencias</Text>
+                  </View>
+                  <Text style={styles.bodyText}>
+                    Tu sesión solo se guardará durante el tiempo de tu estancia ({stay}). Pasada tu
+                    estancia no podrás recuperar tus preferencias en futuras reservas.
                   </Text>
+                </Pressable>
 
-                  {error ? (
-                    <View
-                      style={styles.errorBox}
-                      accessibilityRole="alert"
-                      accessibilityLiveRegion="polite"
-                    >
-                      <Text style={base.errorBannerText}>{error}</Text>
-                    </View>
-                  ) : null}
+                {choice === 'no' ? (
+                  <Pressable
+                    style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
+                    onPress={goBack}
+                    accessibilityRole="button"
+                  >
+                    <Text style={base.darkBtnText}>Continuar sin guardar</Text>
+                  </Pressable>
+                ) : null}
 
-                  <View style={styles.readonlyRow}>
-                    <View style={styles.readonlyBox}>
-                      <Text style={base.infoLabel}>Número de reserva</Text>
-                      <Text style={base.infoName}>{session.reservaNumero}</Text>
-                    </View>
-                    <View style={styles.readonlyBox}>
-                      <Text style={base.infoLabel}>Correo de tu reserva</Text>
-                      <Text style={base.infoName}>{session.email}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Nombre *</Text>
-                    <TextInput
-                      style={base.input}
-                      value={nombre}
-                      onChangeText={setNombre}
-                      placeholder="Tu nombre"
-                      placeholderTextColor={COLORS.mutedText}
-                      autoCapitalize="words"
-                      autoComplete="name"
-                      accessibilityLabel="Nombre"
+                {/* Opción: guardar */}
+                <Pressable
+                  style={({ pressed }) => [
+                    base.card,
+                    styles.optionCard,
+                    choice === 'si' && styles.optionCardActive,
+                    pressed && base.pressed,
+                  ]}
+                  onPress={() => {
+                    setChoice('si');
+                    setError('');
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: choice === 'si' }}
+                  accessibilityLabel="Guardar mis preferencias creando una cuenta. Podrás recuperarlas en futuras estancias."
+                >
+                  <View style={base.infoRow}>
+                    <MaterialIcons
+                      name={choice === 'si' ? 'radio-button-checked' : 'radio-button-unchecked'}
+                      size={22}
+                      color={choice === 'si' ? COLORS.text : COLORS.mutedText}
                     />
+                    <Text style={styles.optionTitle}>Guardar mis preferencias</Text>
                   </View>
+                  <Text style={styles.bodyText}>
+                    Crea una cuenta con el correo electrónico asociado a tu reserva, eligiendo una
+                    contraseña. Así tus preferencias quedarán guardadas en tu cuenta y podrás
+                    recuperarlas en futuras estancias.
+                  </Text>
+                </Pressable>
 
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Contraseña *</Text>
-                    <TextInput
-                      style={base.input}
-                      value={password}
-                      onChangeText={setPassword}
-                      placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
-                      placeholderTextColor={COLORS.mutedText}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="new-password"
-                      onSubmitEditing={handleCreateAccount}
-                      accessibilityLabel="Contraseña"
-                    />
-                    <Pressable
-                      style={({ pressed }) => [styles.toggleRow, pressed && base.pressed]}
-                      onPress={() => setShowPassword((v) => !v)}
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: showPassword }}
-                      accessibilityLabel="Mostrar contraseña"
-                    >
-                      <MaterialIcons
-                        name={showPassword ? 'visibility-off' : 'visibility'}
-                        size={18}
-                        color={COLORS.mutedText}
+                {choice === 'si' ? (
+                  <View style={[base.card, styles.formCard]}>
+                    <Text style={styles.formTitle} accessibilityRole="header">
+                      Crea tu cuenta
+                    </Text>
+
+                    {error ? (
+                      <View
+                        style={styles.errorBox}
+                        accessibilityRole="alert"
+                        accessibilityLiveRegion="polite"
+                      >
+                        <Text style={base.errorBannerText}>{error}</Text>
+                      </View>
+                    ) : null}
+
+                    <View style={styles.readonlyRow}>
+                      <View style={styles.readonlyBox}>
+                        <Text style={base.infoLabel}>Número de reserva</Text>
+                        <Text style={base.infoName}>{session.reservaNumero}</Text>
+                      </View>
+                      <View style={styles.readonlyBox}>
+                        <Text style={base.infoLabel}>Correo de tu reserva</Text>
+                        <Text style={base.infoName}>{session.email}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.label}>Nombre *</Text>
+                      <TextInput
+                        style={base.input}
+                        value={nombre}
+                        onChangeText={setNombre}
+                        placeholder="Tu nombre"
+                        placeholderTextColor={COLORS.mutedText}
+                        autoCapitalize="words"
+                        autoComplete="name"
+                        accessibilityLabel="Nombre"
                       />
-                      <Text style={styles.toggleText}>
-                        {showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                      </Text>
+                    </View>
+
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.label}>Contraseña *</Text>
+                      <TextInput
+                        style={base.input}
+                        value={password}
+                        onChangeText={setPassword}
+                        placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
+                        placeholderTextColor={COLORS.mutedText}
+                        secureTextEntry={!showPassword}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="new-password"
+                        onSubmitEditing={handleCreateAccount}
+                        accessibilityLabel="Contraseña"
+                      />
+                      <Pressable
+                        style={({ pressed }) => [styles.toggleRow, pressed && base.pressed]}
+                        onPress={() => setShowPassword((v) => !v)}
+                        accessibilityRole="switch"
+                        accessibilityState={{ checked: showPassword }}
+                        accessibilityLabel="Mostrar contraseña"
+                      >
+                        <MaterialIcons
+                          name={showPassword ? 'visibility-off' : 'visibility'}
+                          size={18}
+                          color={COLORS.mutedText}
+                        />
+                        <Text style={styles.toggleText}>
+                          {showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    <Text style={styles.consentText}>
+                      La cuenta se crea con el correo de tu reserva y no se puede cambiar aquí. Al
+                      crearla das tu consentimiento para guardar tu nombre, tu correo y tus
+                      preferencias de ubicación de objetos. Solo guardamos estos datos.
+                    </Text>
+
+                    <Pressable
+                      style={({ pressed }) => [
+                        base.accentBtn,
+                        styles.fullBtn,
+                        submitting && base.btnDisabled,
+                        pressed && base.pressed,
+                      ]}
+                      onPress={handleCreateAccount}
+                      disabled={submitting}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: submitting }}
+                    >
+                      {submitting ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Text style={base.accentBtnText}>Crear cuenta y guardar preferencias</Text>
+                      )}
                     </Pressable>
                   </View>
-
-                  <Text style={styles.consentText}>
-                    La cuenta se crea con el correo de tu reserva y no se puede cambiar aquí. Al
-                    crearla das tu consentimiento para guardar tu nombre, tu correo y tus
-                    preferencias de ubicación de objetos. Solo guardamos estos datos.
-                  </Text>
-
-                  <Pressable
-                    style={({ pressed }) => [
-                      base.accentBtn,
-                      styles.fullBtn,
-                      submitting && base.btnDisabled,
-                      pressed && base.pressed,
-                    ]}
-                    onPress={handleCreateAccount}
-                    disabled={submitting}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: submitting }}
-                  >
-                    {submitting ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Text style={base.accentBtnText}>Crear cuenta y guardar preferencias</Text>
-                    )}
-                  </Pressable>
-                </View>
-              ) : null}
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </View>
-  );
+                ) : null}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+      );
 }
 
-const styles = StyleSheet.create({
-  narrow: {
-    maxWidth: 720,
+      const styles = StyleSheet.create({
+        narrow: {
+        maxWidth: 720,
   },
-  optionCard: {
-    borderWidth: 2,
+      optionCard: {
+        borderWidth: 2,
   },
-  optionCardActive: {
-    borderColor: COLORS.text,
+      optionCardActive: {
+        borderColor: COLORS.text,
   },
-  optionTitle: {
-    flex: 1,
-    fontSize: 17,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      optionTitle: {
+        flex: 1,
+      fontSize: 17,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  bodyText: {
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    lineHeight: 20,
+      bodyText: {
+        fontSize: 14,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.mutedText,
+      lineHeight: 20,
   },
-  fullBtn: {
-    flex: 0,
-    alignSelf: 'stretch',
-    paddingVertical: BUTTON_PADDING_VERTICAL,
-    marginBottom: 12,
+      fullBtn: {
+        flex: 0,
+      alignSelf: 'stretch',
+      paddingVertical: BUTTON_PADDING_VERTICAL,
+      marginBottom: 12,
   },
-  doneCard: {
-    borderColor: COLORS.successSoft,
-    backgroundColor: COLORS.successSoft,
+      doneCard: {
+        borderColor: COLORS.successSoft,
+      backgroundColor: COLORS.successSoft,
   },
-  formCard: {
-    gap: 12,
+      formCard: {
+        gap: 12,
   },
-  formTitle: {
-    fontSize: 17,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      formTitle: {
+        fontSize: 17,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  errorBox: {
-    backgroundColor: COLORS.dangerSoft,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.danger,
-    borderRadius: 10,
-    padding: 12,
+      errorBox: {
+        backgroundColor: COLORS.dangerSoft,
+      borderLeftWidth: 4,
+      borderLeftColor: COLORS.danger,
+      borderRadius: 10,
+      padding: 12,
   },
-  readonlyRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+      readonlyRow: {
+        flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
   },
-  readonlyBox: {
-    flexGrow: 1,
-    flexBasis: 220,
-    backgroundColor: '#FAF7F5',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 2,
+      readonlyBox: {
+        flexGrow: 1,
+      flexBasis: 220,
+      backgroundColor: '#FAF7F5',
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 2,
   },
-  inputGroup: {
-    gap: 6,
+      inputGroup: {
+        gap: 6,
   },
-  label: {
-    fontSize: 14,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.text,
+      label: {
+        fontSize: 14,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.text,
   },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
+      toggleRow: {
+        flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      alignSelf: 'flex-start',
+      paddingVertical: 4,
   },
-  toggleText: {
-    fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_700Bold',
-    color: COLORS.mutedText,
+      toggleText: {
+        fontSize: 13,
+      fontFamily: 'AtkinsonHyperlegible_700Bold',
+      color: COLORS.mutedText,
   },
-  consentText: {
-    fontSize: 13,
-    fontFamily: 'AtkinsonHyperlegible_400Regular',
-    color: COLORS.mutedText,
-    lineHeight: 19,
+      consentText: {
+        fontSize: 13,
+      fontFamily: 'AtkinsonHyperlegible_400Regular',
+      color: COLORS.mutedText,
+      lineHeight: 19,
   },
 });

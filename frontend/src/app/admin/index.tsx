@@ -174,12 +174,23 @@ export default function AdminDashboardScreen() {
           </View>
 
           <Pressable
-            style={({ pressed }) => [base.logoutBtn, pressed && base.pressed]}
+            style={({ pressed }) => [
+              base.logoutBtn,
+              { flexDirection: "row", alignItems: "center", gap: 6 },
+              pressed && base.pressed,
+            ]}
             onPress={handleLogout}
             accessibilityRole="button"
             accessibilityLabel="Cerrar sesión"
           >
-            <Text style={base.logoutText}>Cerrar Sesión</Text>
+            <MaterialIcons
+              name="logout"
+              size={20}
+              color={COLORS.text}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+            <Text style={base.logoutText}>Cerrar sesión</Text>
           </Pressable>
         </View>
       </View>
