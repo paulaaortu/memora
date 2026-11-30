@@ -1584,6 +1584,7 @@ export default function UserHomeScreen() {
                                   accessibilityRole="button"
                                   accessibilityLabel={`${assignedLoc ? "Cambiar" : "Elegir"} ubicación para ${obj.nombre}`}
                                   accessibilityState={{ disabled: isSaving }}
+                                  {...({ title: `${assignedLoc ? "Cambiar la" : "Elegir una"} ubicación en la habitación para ${obj.nombre}` } as any)}
                                 >
                                   {isSaving ? (
                                     <ActivityIndicator
@@ -1611,6 +1612,7 @@ export default function UserHomeScreen() {
                                     accessibilityRole="button"
                                     accessibilityLabel={`Quitar la ubicación de ${obj.nombre}`}
                                     accessibilityState={{ disabled: isSaving }}
+                                    {...({ title: `Quitar la ubicación asignada a ${obj.nombre}` } as any)}
                                   >
                                     <MaterialIcons
                                       name="location-off"
@@ -1637,6 +1639,7 @@ export default function UserHomeScreen() {
                                   accessibilityRole="button"
                                   accessibilityLabel={`Eliminar ${obj.nombre} de mi lista`}
                                   accessibilityState={{ disabled: isSaving }}
+                                  {...({ title: `Eliminar ${obj.nombre} de mi lista` } as any)}
                                 >
                                   <MaterialIcons
                                     name="delete-outline"
@@ -1684,6 +1687,7 @@ export default function UserHomeScreen() {
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar selector de localización"
+                {...({ title: 'Cerrar selector de localización' } as any)}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1710,6 +1714,7 @@ export default function UserHomeScreen() {
                     accessibilityRole="tab"
                     accessibilityLabel={`Filtrar por ${tab.label}`}
                     accessibilityState={{ selected: active }}
+                    {...({ title: `Filtrar zonas por ${tab.label}` } as any)}
                   >
                     <Text
                       style={[
@@ -1749,6 +1754,7 @@ export default function UserHomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Elegir ${loc.nombre} en ${isBath ? "Baño" : "Habitación"}${isSelected ? ", seleccionada actualmente" : ""}`}
                       accessibilityState={{ selected: isSelected }}
+                      {...({ title: `Asignar ubicación: ${loc.nombre} (${isBath ? "Baño" : "Habitación"})` } as any)}
                     >
                       <View style={{ flex: 1 }}>
                         <View style={styles.modalLocTop}>
@@ -1807,6 +1813,7 @@ export default function UserHomeScreen() {
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar imagen ampliada"
+                {...({ title: 'Cerrar vista ampliada de la imagen' } as any)}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1911,6 +1918,7 @@ export default function UserHomeScreen() {
               <Pressable
                 onPress={() => setVoiceFallbackModal(false)}
                 style={styles.modalCloseBtn}
+                {...({ title: 'Cerrar asistente IA' } as any)}
               >
                 <Text style={styles.modalCloseText}>Cerrar</Text>
               </Pressable>
@@ -1933,6 +1941,7 @@ export default function UserHomeScreen() {
                 processVoiceCommand(manualCommand);
                 setManualCommand('');
               }}
+              {...({ title: 'Enviar instrucción escrita al asistente IA' } as any)}
             >
               <Text style={styles.chooseLocationBtnText}>Enviar al asistente</Text>
             </Pressable>

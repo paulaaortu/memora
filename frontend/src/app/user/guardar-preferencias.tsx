@@ -135,6 +135,7 @@ export default function GuardarPreferenciasScreen() {
               onPress={goBack}
               accessibilityRole="button"
               accessibilityLabel="Volver a mis objetos"
+              {...({ title: 'Volver a la lista de mis objetos' } as any)}
             >
               <MaterialIcons
               name="arrow-back"
@@ -181,6 +182,7 @@ export default function GuardarPreferenciasScreen() {
                   style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
                   onPress={goBack}
                   accessibilityRole="button"
+                  {...({ title: 'Volver a la lista de mis objetos' } as any)}
                 >
                   <Text style={base.darkBtnText}>Volver a mis objetos</Text>
                 </Pressable>
@@ -203,6 +205,7 @@ export default function GuardarPreferenciasScreen() {
                   style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
                   onPress={goBack}
                   accessibilityRole="button"
+                  {...({ title: 'Volver a la lista de mis objetos' } as any)}
                 >
                   <Text style={base.darkBtnText}>Volver a mis objetos</Text>
                 </Pressable>
@@ -248,6 +251,7 @@ export default function GuardarPreferenciasScreen() {
                     style={({ pressed }) => [base.darkBtn, styles.fullBtn, pressed && base.pressed]}
                     onPress={goBack}
                     accessibilityRole="button"
+                    {...({ title: 'Continuar sin guardar en cuenta y volver a mis objetos' } as any)}
                   >
                     <Text style={base.darkBtnText}>Continuar sin guardar</Text>
                   </Pressable>
@@ -346,6 +350,7 @@ export default function GuardarPreferenciasScreen() {
                         accessibilityRole="switch"
                         accessibilityState={{ checked: showPassword }}
                         accessibilityLabel="Mostrar contraseña"
+                        {...({ title: showPassword ? 'Ocultar contraseña' : 'Ver contraseña en texto' } as any)}
                       >
                         <MaterialIcons
                           name={showPassword ? 'visibility-off' : 'visibility'}
@@ -375,6 +380,7 @@ export default function GuardarPreferenciasScreen() {
                       disabled={submitting}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: submitting }}
+                      {...({ title: 'Crear tu cuenta con este correo y guardar tus preferencias' } as any)}
                     >
                       {submitting ? (
                         <ActivityIndicator size="small" color="#FFFFFF" />
