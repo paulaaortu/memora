@@ -20,8 +20,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.ico"
+      "output": "single",
+      "favicon": "./assets/images/favicon.ico",
+      "lang": "es"
     },
     "plugins": [
       "expo-router",
