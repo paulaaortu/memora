@@ -115,6 +115,9 @@ export default function UserHomeScreen() {
   const [objetos, setObjetos] = useState<Objeto[]>([]);
   // Ids de objetos sugeridos (del catálogo del hotel) que el huésped ha quitado de su lista
   const [ocultos, setOcultos] = useState<Set<string>>(new Set());
+  // Preferencia de la estancia: mantener despejadas las zonas de paso (reservas.acceso_libre)
+  const [accesoLibre, setAccesoLibre] = useState(false);
+  const [guardandoAcceso, setGuardandoAcceso] = useState(false);
   const [localizaciones, setLocalizaciones] = useState<Localizacion[]>([]);
   const [preferencias, setPreferencias] = useState<Preferencia[]>([]);
 
@@ -279,6 +282,18 @@ export default function UserHomeScreen() {
         .eq("reserva_id", session.reservaId);
       if (ocultosRes.error) {
         console.warn("objetos_ocultos:", ocultosRes.error.message);
+      }
+
+      // ¿El huésped necesita las zonas de paso libres? (preferencia de toda la estancia)
+      const accesoRes = await supabase
+        .from("reservas")
+        .select("acceso_libre")
+        .eq("id", session.reservaId)
+        .maybeSingle();
+      if (accesoRes.error) {
+        console.warn("reservas.acceso_libre:", accesoRes.error.message);
+      } else {
+        setAccesoLibre(Boolean(accesoRes.data?.acceso_libre));
       }
 
       setLocalizaciones((locRes.data as Localizacion[]) || []);
@@ -634,6 +649,36 @@ export default function UserHomeScreen() {
       setErrorMsg(err?.message || "No se pudo quitar el objeto de tu lista.");
     } finally {
       setSavingId(null);
+    }
+  };
+
+  // Marca o desmarca "necesito las zonas de paso libres" para toda la estancia
+  const handleToggleAccesoLibre = async () => {
+    const nuevo = !accesoLibre;
+    setAccesoLibre(nuevo); // se muestra al momento y se deshace si falla
+    setGuardandoAcceso(true);
+    setErrorMsg(null);
+    try {
+      const { data, error } = await supabase
+        .from("reservas")
+        .update({ acceso_libre: nuevo })
+        .eq("id", session.reservaId)
+        .select("acceso_libre");
+      if (error) throw error;
+      // Si los permisos lo impiden, Supabase no da error: simplemente no cambia nada
+      if (!data || data.length === 0) {
+        throw new Error("No se ha podido guardar: falta permiso para cambiar esta opción.");
+      }
+      AccessibilityInfo.announceForAccessibility(
+        nuevo
+          ? "Hecho. Pediremos al personal que mantenga las zonas de paso libres."
+          : "Hecho. Ya no se pedirá mantener las zonas de paso libres.",
+      );
+    } catch (err: any) {
+      setAccesoLibre(!nuevo);
+      setErrorMsg(err?.message || "No se pudo guardar la opción de zonas de paso libres.");
+    } finally {
+      setGuardandoAcceso(false);
     }
   };
 
@@ -1375,34 +1420,56 @@ export default function UserHomeScreen() {
                       </View>
                     ) : null}
 
-                    {/* Explicación de los objetos sugeridos por el hotel */}
-                    {hayCatalogo ? (
-                      <View style={styles.sugeridosInfo}>
-                        <MaterialIcons
-                          name="lightbulb-outline"
-                          size={18}
-                          color={COLORS.mutedText}
-                        />
-                        <View style={{ flex: 1, gap: 4 }}>
-                          <Text style={styles.sugeridosInfoText}>
-                            Los objetos marcados como «Sugerido» vienen ya en tu
-                            lista para facilitarte el uso. Si no los tienes,
-                            quítalos con la papelera, y añade los tuyos arriba.
-                          </Text>
-                          {numOcultos > 0 ? (
-                            <Pressable
-                              onPress={handleRecuperarSugeridos}
-                              style={({ pressed }) => pressed && styles.pressed}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos eliminados`}
-                            >
-                              <Text style={styles.recuperarLink}>
-                                Recuperar objetos sugeridos ({numOcultos})
-                              </Text>
-                            </Pressable>
-                          ) : null}
-                        </View>
+                    {/* Preferencia de la estancia: zonas de paso libres */}
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.accesoLibreRow,
+                        accesoLibre && styles.accesoLibreRowActive,
+                        guardandoAcceso && styles.btnDisabled,
+                        pressed && styles.pressed,
+                      ]}
+                      onPress={handleToggleAccesoLibre}
+                      disabled={guardandoAcceso}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: accesoLibre, busy: guardandoAcceso }}
+                      accessibilityLabel="Necesito las zonas de paso libres. El personal no dejará objetos ni muebles en el paso"
+                    >
+                      <MaterialIcons
+                        name={accesoLibre ? "check-box" : "check-box-outline-blank"}
+                        size={24}
+                        color={accesoLibre ? COLORS.accent : COLORS.text}
+                      />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={styles.accesoLibreTitle}>
+                          Necesito las zonas de paso libres
+                        </Text>
+                        <Text style={styles.accesoLibreText}>
+                          El personal no dejará objetos ni muebles en el paso
+                          para que puedas moverte con seguridad.
+                        </Text>
                       </View>
+                    </Pressable>
+
+                    {/* Recuperar los objetos sugeridos que el huésped ha quitado */}
+                    {hayCatalogo && numOcultos > 0 ? (
+                      <Pressable
+                        onPress={handleRecuperarSugeridos}
+                        style={({ pressed }) => [
+                          styles.recuperarRow,
+                          pressed && styles.pressed,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Recuperar ${numOcultos} objetos sugeridos eliminados`}
+                      >
+                        <MaterialIcons
+                          name="restore"
+                          size={16}
+                          color={COLORS.text}
+                        />
+                        <Text style={styles.recuperarLink}>
+                          Recuperar objetos sugeridos ({numOcultos})
+                        </Text>
+                      </Pressable>
                     ) : null}
 
                     {filteredObjetos.length === 0 ? (
@@ -2545,20 +2612,39 @@ const styles = StyleSheet.create({
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
   },
-  sugeridosInfo: {
+  accesoLibreRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: "#FAF7F5",
-    borderRadius: 10,
-    padding: 10,
+    gap: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 12,
     marginBottom: 10,
   },
-  sugeridosInfoText: {
+  accesoLibreRowActive: {
+    borderColor: COLORS.accent,
+    backgroundColor: COLORS.accentSoft,
+  },
+  accesoLibreTitle: {
     fontSize: 15,
+    fontFamily: "AtkinsonHyperlegible_700Bold",
+    color: COLORS.text,
+  },
+  accesoLibreText: {
+    fontSize: 13,
     fontFamily: "AtkinsonHyperlegible_400Regular",
     color: COLORS.mutedText,
     lineHeight: 19,
+  },
+  recuperarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingVertical: 6,
+    marginBottom: 10,
   },
   recuperarLink: {
     fontSize: 15,

@@ -56,6 +56,7 @@ interface ReservaDetalle {
   entrada: string;
   salida: string;
   habitacion_id: string;
+  acceso_libre: boolean | null;
   habitaciones: Rel<{ numero: string; mapa_voz: string | null }>;
 }
 
@@ -145,7 +146,9 @@ export default function AdminHabitacionDetalleScreen() {
       const [resRes, prefRes] = await Promise.all([
         supabase
           .from('reservas')
-          .select('numero, estado, entrada, salida, habitacion_id, habitaciones ( numero, mapa_voz )')
+          .select(
+            'numero, estado, entrada, salida, habitacion_id, acceso_libre, habitaciones ( numero, mapa_voz )'
+          )
           .eq('id', reservaId)
           .maybeSingle(),
         supabase.from('preferencias').select(PREF_COLUMNS).eq('reserva_id', reservaId),
@@ -485,6 +488,26 @@ export default function AdminHabitacionDetalleScreen() {
               <View style={[base.desktopLayout, isWide && base.desktopLayoutWide]}>
                 {/* Columna lateral: avisos, resumen y distribución (derecha en portátil) */}
                 <View style={isWide ? base.desktopRightCol : undefined}>
+                  {/* El huésped necesita las zonas de paso despejadas */}
+                  {reserva?.acceso_libre ? (
+                    <View
+                      style={[base.card, styles.guestCard]}
+                      accessible
+                      accessibilityLabel="Importante: este huésped necesita las zonas de paso libres. No dejes objetos, maletas ni muebles en el paso."
+                    >
+                      <View style={base.infoRow}>
+                        <MaterialIcons name="accessible" size={22} color={COLORS.accent} />
+                        <Text style={styles.sideTitle} accessibilityRole="header">
+                          Mantener las zonas de paso libres
+                        </Text>
+                      </View>
+                      <Text style={styles.sideText}>
+                        Este huésped necesita moverse con seguridad. No dejes objetos, maletas
+                        ni muebles en el paso al limpiar.
+                      </Text>
+                    </View>
+                  ) : null}
+
                   {/* Avisos del huésped */}
                   {avisosHuesped.length > 0 ? (
                     <View

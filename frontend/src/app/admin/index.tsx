@@ -29,6 +29,7 @@ interface ReservaRow {
     | { id: string; numero: string }[]
     | null;
   preferencias: { estado: string; aviso_admin: boolean }[];
+  acceso_libre: boolean | null;
 }
 
 interface HabitacionConPreferencias {
@@ -42,6 +43,7 @@ interface HabitacionConPreferencias {
   sinVerificar: number;
   fueraDeSitio: number;
   avisosHuesped: number;
+  accesoLibre: boolean;
 }
 
 // Cada cuánto se vuelve a consultar el listado para ver nuevos avisos del huésped
@@ -72,7 +74,7 @@ export default function AdminDashboardScreen() {
       const { data, error } = await supabase
         .from("reservas")
         .select(
-          `id, numero, estado, entrada, salida,
+          `id, numero, estado, entrada, salida, acceso_libre,
            habitaciones ( id, numero ),
            preferencias ( estado, aviso_admin )`,
         )
@@ -87,7 +89,8 @@ export default function AdminDashboardScreen() {
         const hab = Array.isArray(r.habitaciones)
           ? r.habitaciones[0]
           : r.habitaciones;
-        if (!hab || r.preferencias.length === 0) continue;
+        // Se muestran las habitaciones con objetos colocados o que piden zonas de paso libres
+        if (!hab || (r.preferencias.length === 0 && !r.acceso_libre)) continue;
 
         const actual = porHabitacion.get(hab.id);
         if (actual && actual.estado === "en_curso") continue;
@@ -107,6 +110,7 @@ export default function AdminDashboardScreen() {
             (p) => p.estado === "fuera_de_sitio",
           ).length,
           avisosHuesped: r.preferencias.filter((p) => p.aviso_admin).length,
+          accesoLibre: Boolean(r.acceso_libre),
         });
       }
 
@@ -295,6 +299,10 @@ export default function AdminDashboardScreen() {
                         r.avisosHuesped > 0
                           ? ` ${r.avisosHuesped} avisos del huésped.`
                           : ""
+                      }${
+                        r.accesoLibre
+                          ? " Mantener las zonas de paso libres."
+                          : ""
                       } Ver detalle.`}
                     >
                       <View style={base.cardTopRow}>
@@ -379,6 +387,19 @@ export default function AdminDashboardScreen() {
                           sitio acordado
                         </Text>
                       </View>
+
+                      {r.accesoLibre ? (
+                        <View style={base.infoRow}>
+                          <MaterialIcons
+                            name="accessible"
+                            size={18}
+                            color={COLORS.accent}
+                          />
+                          <Text style={[styles.infoMain, styles.guestText]}>
+                            Mantener las zonas de paso libres
+                          </Text>
+                        </View>
+                      ) : null}
 
                       {r.avisosHuesped > 0 ? (
                         <View style={base.infoRow}>
